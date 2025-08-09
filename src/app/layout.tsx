@@ -15,7 +15,7 @@ const alegreya = Alegreya({
 });
 
 export const metadata = {
-  title: "Hopsage",
+  title: "Tarun's Beer Reviews",
   description: "Your personal beer review collection.",
   manifest: "/manifest.webmanifest",
 };
