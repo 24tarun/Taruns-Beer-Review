@@ -54,13 +54,12 @@ export default function AdminPage() {
     toast({
       title: 'Beer Added!',
       description: `${data.name} has been successfully added to the collection.`,
-      variant: 'default',
     });
     form.reset();
   }
   
   return (
-    <Card className="shadow-lg">
+    <Card>
       <CardHeader>
         <CardTitle className="text-3xl font-headline">Add a New Beer</CardTitle>
         <CardDescription>Fill out the details below to add a new beer to your collection.</CardDescription>
@@ -164,7 +163,7 @@ export default function AdminPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90">Add Beer</Button>
+            <Button type="submit" size="lg" className="w-full">Add Beer</Button>
           </form>
         </Form>
       </CardContent>

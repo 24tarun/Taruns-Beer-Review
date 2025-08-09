@@ -38,7 +38,7 @@ export default function Home() {
           placeholder="Search by name, brewery, or style..."
           value={searchTerm}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
-          className="w-full text-base p-6 rounded-full shadow-lg border-2 border-border focus:border-primary transition-colors"
+          className="w-full text-base p-6 rounded-full shadow-lg"
           aria-label="Search for beers"
         />
       </div>

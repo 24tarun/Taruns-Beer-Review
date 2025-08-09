@@ -6,7 +6,7 @@ import { Star, Calendar, DollarSign, Building2, Tag } from 'lucide-react';
 
 export function BeerCard({ beer }: { beer: Beer }) {
   return (
-    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
       <CardHeader>
         <div className="aspect-[4/3] relative mb-4">
           <Image
