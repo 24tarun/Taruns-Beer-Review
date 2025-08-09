@@ -12,7 +12,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
   const { isAdmin } = useBeer();
 
   return (
-    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group">
+    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group flex flex-col">
       {isAdmin && (
         <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <BeerActions beer={beer} />
@@ -31,7 +31,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent"></div>
       </div>
       
-      <div className="flex flex-col justify-between p-6">
+      <div className="flex flex-col justify-between p-6 flex-grow">
         <CardHeader className="p-0 pb-4">
             <CardTitle className="text-3xl font-bold font-headline">{beer.name}</CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base pt-2">
@@ -46,8 +46,8 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </CardDescription>
         </CardHeader>
 
-        <CardContent className="p-0 pb-4">
-            <p className="text-muted-foreground">{beer.description}</p>
+        <CardContent className="p-0 pb-4 flex-grow">
+            <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
         </CardContent>
 
         <CardFooter className="flex-wrap justify-between items-center bg-transparent p-0 mt-auto">
