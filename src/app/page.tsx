@@ -25,7 +25,7 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-2xl mx-auto mb-12">
+      <div className="max-w-4xl mx-auto mb-12">
         <Input
           type="search"
           placeholder="Search by name, brewery, or style..."
@@ -37,7 +37,7 @@ export default function Home() {
       </div>
       
       {filteredBeers.length > 0 ? (
-        <div className="max-w-2xl mx-auto space-y-8">
+        <div className="max-w-4xl mx-auto space-y-12">
           {filteredBeers.map((beer) => (
             <BeerCard key={beer.id} beer={beer} />
           ))}
