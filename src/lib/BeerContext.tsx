@@ -1,7 +1,7 @@
 
 'use client';
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Beer } from '@/lib/types';
 import { beers as initialBeers } from '@/lib/data';
 
@@ -9,19 +9,22 @@ interface BeerContextType {
   beers: Beer[];
   setBeers: (beers: Beer[]) => void;
   addBeer: (beer: Beer) => void;
+  isAdmin: boolean;
+  setIsAdmin: (isAdmin: boolean) => void;
 }
 
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
 
 export function BeerProvider({ children }: { children: ReactNode }) {
   const [beers, setBeers] = useState<Beer[]>(initialBeers);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const addBeer = (beer: Beer) => {
     setBeers((prevBeers) => [beer, ...prevBeers]);
   };
 
   return (
-    <BeerContext.Provider value={{ beers, setBeers, addBeer }}>
+    <BeerContext.Provider value={{ beers, setBeers, addBeer, isAdmin, setIsAdmin }}>
       {children}
     </BeerContext.Provider>
   );

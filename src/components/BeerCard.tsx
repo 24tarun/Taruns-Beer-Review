@@ -6,55 +6,66 @@ import type { Beer } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Star, Calendar, DollarSign, Building2 } from 'lucide-react';
 import { BeerActions } from './BeerActions';
-import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { useBeer } from '@/lib/BeerContext';
 
 export function BeerCard({ beer }: { beer: Beer }) {
-  // This state is local to the card and doesn't reflect the global admin state.
-  // This is a placeholder for a more robust solution, like using context or a global state manager.
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { isAdmin } = useBeer();
 
   return (
-    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1 relative">
+    <Card className="flex flex-col md:flex-row overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group">
       {isAdmin && (
-        <div className="absolute top-2 right-2 z-10">
+        <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <BeerActions beer={beer} />
         </div>
       )}
-      <CardHeader>
-        <div className="aspect-[4/3] relative mb-4">
-          <Image
-            src={beer.imageUrl}
-            alt={`Image of ${beer.name}`}
-            fill
-            className="object-cover rounded-t-lg"
-            data-ai-hint="beer glass"
-          />
+      <div className="relative md:w-1/3">
+        <div className="aspect-[4/3] w-full h-full">
+            <Image
+                src={beer.imageUrl}
+                alt={`Image of ${beer.name}`}
+                fill
+                className="object-cover"
+                data-ai-hint="beer glass"
+            />
         </div>
-        <CardTitle className="text-2xl font-bold font-headline">{beer.name}</CardTitle>
-        <CardDescription className="flex items-center gap-2 text-base">
-          <Building2 className="h-4 w-4 text-muted-foreground" />
-          <span>{beer.brewery}</span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow space-y-4">
-        <p className="text-muted-foreground">{beer.description}</p>
-      </CardContent>
-      <CardFooter className="flex justify-between items-center bg-muted/50 p-4 border-t">
-        <div className="flex flex-col gap-2">
-          <div className="font-bold text-lg flex items-center gap-2">
-            <Star className="w-6 h-6 text-primary fill-primary" />
-            <span>{beer.rating.toFixed(1)} / 10</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="w-4 h-4" />
-            <span>{new Date(beer.date).toLocaleDateString()}</span>
-          </div>
+         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent"></div>
+         <div className="absolute bottom-4 left-4">
+            <Badge variant="secondary" className="text-sm font-bold">{beer.style}</Badge>
         </div>
-        <div className="text-2xl font-extrabold text-foreground flex items-center">
-            <DollarSign className="w-6 h-6" />
-            <span>{beer.price.toFixed(2)}</span>
-        </div>
-      </CardFooter>
+      </div>
+      
+      <div className="flex flex-col justify-between md:w-2/3">
+        <CardHeader className="pb-2">
+            <CardTitle className="text-3xl font-bold font-headline">{beer.name}</CardTitle>
+            <CardDescription className="flex items-center gap-2 text-base">
+                <Building2 className="h-4 w-4 text-muted-foreground" />
+                <span>{beer.brewery}</span>
+            </CardDescription>
+        </CardHeader>
+
+        <CardContent className="py-2">
+            <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
+        </CardContent>
+
+        <CardFooter className="flex-wrap justify-between items-center bg-transparent p-6 pt-2 mt-auto">
+            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-2 md:mb-0">
+                <div className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4" />
+                    <span>{new Date(beer.date).toLocaleDateString()}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <DollarSign className="w-4 h-4" />
+                    <span>{beer.price.toFixed(2)}</span>
+                </div>
+            </div>
+            <div className="font-bold text-xl flex items-center gap-2 text-amber-500">
+                <Star className="w-6 h-6 fill-amber-500" />
+                <span>{beer.rating.toFixed(1)}</span>
+                <span className="text-sm font-normal text-muted-foreground">/ 10</span>
+            </div>
+        </CardFooter>
+      </div>
     </Card>
   );
 }

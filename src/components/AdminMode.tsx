@@ -23,9 +23,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useBeer } from '@/lib/BeerContext';
 
 export default function AdminMode() {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { isAdmin, setIsAdmin } = useBeer();
   const [password, setPassword] = useState('');
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -36,7 +37,7 @@ export default function AdminMode() {
 
     if (adminPassword && password === adminPassword) {
       setIsAdmin(true);
-      setIsDialogOpen(false); // Close dialog on success
+      setIsDialogOpen(false);
       setPassword('');
     } else if (adminPassword) {
       toast({
