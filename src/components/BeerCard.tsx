@@ -18,7 +18,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
           <BeerActions beer={beer} />
         </div>
       )}
-      <div className="relative md:w-1/3">
+      <div className="relative md:w-1/2">
         <div className="aspect-[4/3] w-full h-full">
             <Image
                 src={beer.imageUrl}
@@ -32,7 +32,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
          
       </div>
       
-      <div className="flex flex-col justify-between md:w-2/3">
+      <div className="flex flex-col justify-between md:w-1/2">
         <CardHeader className="pb-2">
             <CardTitle className="text-3xl font-bold font-headline">{beer.name}</CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
