@@ -99,13 +99,10 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Admin Access</AlertDialogTitle>
-          <AlertDialogDescription>
-            Please enter the admin password to manage the beer collection.
-          </AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           type="password"
-          placeholder="Password"
+          placeholder="...."
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => {
