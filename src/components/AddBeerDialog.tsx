@@ -1,10 +1,9 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useState } from 'react';
-
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -18,11 +17,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Plus } from 'lucide-react';
+import type { Beer } from '@/lib/types';
+import { useState } from 'react';
 
 const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   brewery: z.string().min(2, 'Brewery must be at least 2 characters.'),
+  style: z.string().min(2, 'Style must be at least 2 characters.'),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format.'),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
@@ -32,14 +35,21 @@ const beerFormSchema = z.object({
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
 
-export default function AdminPage() {
+interface AddBeerDialogProps {
+  beers: Beer[];
+  setBeers: (beers: Beer[]) => void;
+}
+
+export function AddBeerDialog({ beers, setBeers }: AddBeerDialogProps) {
   const { toast } = useToast();
+  const [open, setOpen] = useState(false);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
     defaultValues: {
       name: '',
       brewery: '',
+      style: '',
       date: new Date().toISOString().split('T')[0],
       price: 0,
       description: '',
@@ -51,22 +61,37 @@ export default function AdminPage() {
 
   function onSubmit(data: BeerFormValues) {
     console.log('New beer submitted:', data);
+
+    const newBeer: Beer = {
+        ...data,
+        id: new Date().toISOString(), // simple id
+        imageUrl: URL.createObjectURL(data.image[0]), // temporary local URL
+    };
+    
+    setBeers([newBeer, ...beers]);
+
     toast({
       title: 'Beer Added!',
       description: `${data.name} has been successfully added to the collection.`,
     });
     form.reset();
+    setOpen(false);
   }
-  
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-3xl font-headline">Add a New Beer</CardTitle>
-        <CardDescription>Fill out the details below to add a new beer to your collection.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Plus className="mr-2 h-4 w-4" /> Add Beer
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Add a New Beer</DialogTitle>
+          <DialogDescription>Fill out the details below to add a new beer to your collection.</DialogDescription>
+        </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="name"
@@ -93,7 +118,20 @@ export default function AdminPage() {
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <FormField
+              control={form.control}
+              name="style"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Style</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="date"
@@ -143,9 +181,6 @@ export default function AdminPage() {
                     <FormControl>
                       <Input type="file" accept="image/*" {...imageRef} />
                     </FormControl>
-                     <FormDescription>
-                       Upload an image of the beer.
-                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -155,7 +190,7 @@ export default function AdminPage() {
               name="rating"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Rating (0.0 - 10.0)</FormLabel>
+                  <FormLabel>Rating (0-10)</FormLabel>
                   <FormControl>
                     <Input type="number" step="0.1" min="0" max="10" {...field} />
                   </FormControl>
@@ -166,7 +201,7 @@ export default function AdminPage() {
             <Button type="submit" size="lg" className="w-full">Add Beer</Button>
           </form>
         </Form>
-      </CardContent>
-    </Card>
+      </DialogContent>
+    </Dialog>
   );
 }

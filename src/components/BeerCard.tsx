@@ -1,12 +1,18 @@
+
 import Image from 'next/image';
 import type { Beer } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Star, Calendar, DollarSign, Building2, Tag } from 'lucide-react';
+import { Star, Calendar, DollarSign, Building2 } from 'lucide-react';
+import { BeerActions } from './BeerActions';
 
-export function BeerCard({ beer }: { beer: Beer }) {
+export function BeerCard({ beer, isAdmin }: { beer: Beer, isAdmin: boolean }) {
   return (
-    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1 relative">
+      {isAdmin && (
+        <div className="absolute top-2 right-2 z-10">
+          <BeerActions beer={beer} />
+        </div>
+      )}
       <CardHeader>
         <div className="aspect-[4/3] relative mb-4">
           <Image
@@ -28,7 +34,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
       </CardContent>
       <CardFooter className="flex justify-between items-center bg-muted/50 p-4 border-t">
         <div className="flex flex-col gap-2">
-          <div className="font-bold text-lg flex items-center gap-2 text-amber-500">
+          <div className="font-bold text-lg flex items-center gap-2">
             <Star className="w-6 h-6 text-primary fill-primary" />
             <span>{beer.rating.toFixed(1)} / 10</span>
           </div>
@@ -37,7 +43,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             <span>{new Date(beer.date).toLocaleDateString()}</span>
           </div>
         </div>
-        <div className="text-2xl font-extrabold text-primary-foreground flex items-center">
+        <div className="text-2xl font-extrabold text-foreground flex items-center">
             <DollarSign className="w-6 h-6" />
             <span>{beer.price.toFixed(2)}</span>
         </div>
