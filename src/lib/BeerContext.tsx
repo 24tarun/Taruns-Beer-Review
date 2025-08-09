@@ -4,18 +4,9 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Beer } from '@/lib/types';
 import { beers as initialBeers } from '@/lib/data';
-import { db, storage } from './firebase';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { 
-  collection, 
-  getDocs, 
-  onSnapshot, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  doc,
-  writeBatch
-} from 'firebase/firestore';
+import { db } from './firebase'; 
+import { collection, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { addBeerAction, updateBeerAction, removeBeerAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 
 interface BeerContextType {
@@ -23,28 +14,25 @@ interface BeerContextType {
   setBeers: (beers: Beer[]) => void;
   addBeer: (beer: Omit<Beer, 'id' | 'imageUrl'>, imageFile: File) => Promise<void>;
   updateBeer: (updatedBeer: Beer, imageFile?: File) => Promise<void>;
-  removeBeer: (beerId: string) => Promise<void>;
+  removeBeer: (beer: Beer) => Promise<void>;
   isAdmin: boolean;
   setIsAdmin: (isAdmin: boolean) => void;
+  adminPassword: string,
+  setAdminPassword: (password: string) => void,
   searchTerm: string;
   setSearchTerm: (term: string) => void;
+  loading: boolean;
 }
 
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
 const beersCollectionRef = collection(db, "beers");
 
-
-async function uploadImage(file: File, beerName: string): Promise<string> {
-    const storageRef = ref(storage, `beers/${Date.now()}_${beerName.replace(/\s+/g, '_')}`);
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(snapshot.ref);
-    return downloadURL;
-}
-
 export function BeerProvider({ children }: { children: ReactNode }) {
   const [beers, setBeers] = useState<Beer[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -54,84 +42,61 @@ export function BeerProvider({ children }: { children: ReactNode }) {
             console.log("Beers collection is empty. Seeding database...");
             const batch = writeBatch(db);
             initialBeers.forEach((beer) => {
-                // We don't need to specify an ID, Firestore will generate one
                 const { id, ...beerData } = beer;
                 const newDocRef = doc(beersCollectionRef);
-                batch.set(newDocRef, beerData);
+                batch.set(newDocRef, { ...beerData, createdAt: new Date() });
             });
             await batch.commit();
             console.log("Database seeded successfully.");
         }
     };
     
-    seedDatabase();
+    seedDatabase().catch(console.error);
 
-    const unsubscribe = onSnapshot(beersCollectionRef, (snapshot) => {
-        const beersData = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Beer));
-        // Sort beers by date, newest first
-        beersData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const q = query(beersCollectionRef, orderBy('date', 'desc'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const beersData = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return { 
+                ...data, 
+                id: doc.id,
+                date: data.date,
+            } as Beer
+        });
         setBeers(beersData);
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching beers:", error);
+        toast({
+            variant: "destructive",
+            title: "Connection Error",
+            description: "Could not connect to the database. Please check your security rules and internet connection.",
+        });
+        setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile: File) => {
-    const imageUrl = await uploadImage(imageFile, beerData.name);
-    await addDoc(beersCollectionRef, { ...beerData, imageUrl });
+    if (!isAdmin) throw new Error("Not authorized");
+    const imageArrayBuffer = await imageFile.arrayBuffer();
+    await addBeerAction(adminPassword, beerData, imageArrayBuffer);
   };
 
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
-    let imageUrl = updatedBeer.imageUrl;
-    const beerDocRef = doc(db, 'beers', updatedBeer.id);
-
-    if (imageFile) {
-        // Delete old image if it exists and a new one is uploaded
-        if (updatedBeer.imageUrl) {
-            try {
-                const oldImageRef = ref(storage, updatedBeer.imageUrl);
-                await deleteObject(oldImageRef);
-            } catch (error: any) {
-                // It's okay if the old image doesn't exist, log other errors
-                if (error.code !== 'storage/object-not-found') {
-                    console.error("Could not delete old image:", error);
-                }
-            }
-        }
-        imageUrl = await uploadImage(imageFile, updatedBeer.name);
-    }
-    
-    const { id, ...finalBeerData } = { ...updatedBeer, imageUrl };
-    await updateDoc(beerDocRef, finalBeerData);
+    if (!isAdmin) throw new Error("Not authorized");
+    const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
+    await updateBeerAction(adminPassword, updatedBeer, imageArrayBuffer);
   };
 
-  const removeBeer = async (beerId: string) => {
-    try {
-        const beerToRemove = beers.find(b => b.id === beerId);
-        const beerDocRef = doc(db, 'beers', beerId);
-        await deleteDoc(beerDocRef);
-
-        // Delete the image from Firebase Storage
-        if (beerToRemove && beerToRemove.imageUrl) {
-            const imageRef = ref(storage, beerToRemove.imageUrl);
-            await deleteObject(imageRef);
-        }
-        toast({
-          title: 'Beer Deleted',
-          description: `${beerToRemove?.name} has been removed from the collection.`,
-        });
-    } catch (error) {
-        console.error("Error removing beer:", error);
-        toast({
-            variant: "destructive",
-            title: "Deletion Failed",
-            description: "Could not remove beer. Please try again.",
-        });
-    }
+  const removeBeer = async (beer: Beer) => {
+    if (!isAdmin) throw new Error("Not authorized");
+    await removeBeerAction(adminPassword, beer);
   };
 
   return (
-    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, searchTerm, setSearchTerm }}>
+    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, adminPassword, setAdminPassword, searchTerm, setSearchTerm, loading }}>
       {children}
     </BeerContext.Provider>
   );

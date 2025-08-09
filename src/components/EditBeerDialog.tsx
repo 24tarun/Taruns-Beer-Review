@@ -90,7 +90,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
         <DialogHeader>
           <DialogTitle>Edit Beer</DialogTitle>
           <DialogDescription>Update the details for this beer.</DialogDescription>
-        </DialogHeader>
+        </Header>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField

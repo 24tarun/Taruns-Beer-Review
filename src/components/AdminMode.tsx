@@ -26,7 +26,7 @@ import {
 import { useBeer } from '@/lib/BeerContext';
 
 export default function AdminMode() {
-  const { isAdmin, setIsAdmin } = useBeer();
+  const { isAdmin, setIsAdmin, setAdminPassword } = useBeer();
   const [password, setPassword] = useState('');
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -37,19 +37,31 @@ export default function AdminMode() {
 
     if (adminPassword && password === adminPassword) {
       setIsAdmin(true);
+      setAdminPassword(password);
       setIsDialogOpen(false);
       setPassword('');
+      toast({
+        title: 'Admin Mode Enabled',
+        description: 'You can now add, edit, and delete beers.',
+      });
     } else if (adminPassword) {
       toast({
         variant: 'destructive',
         title: 'Incorrect Password',
         description: 'Please try again.',
       });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Admin Not Configured',
+            description: 'The admin password is not set in the environment variables.',
+        });
     }
   };
 
   const handleLogout = () => {
     setIsAdmin(false);
+    setAdminPassword('');
     toast({
       title: 'Admin Mode Disabled',
     });

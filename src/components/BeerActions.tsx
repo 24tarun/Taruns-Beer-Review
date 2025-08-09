@@ -2,7 +2,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Trash2, Pencil } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,12 +17,27 @@ import {
 import type { Beer } from '@/lib/types';
 import { useBeer } from '@/lib/BeerContext';
 import { EditBeerDialog } from './EditBeerDialog';
+import { useToast } from '@/hooks/use-toast';
 
 export function BeerActions({ beer }: { beer: Beer }) {
   const { removeBeer } = useBeer();
+  const { toast } = useToast();
 
   const handleDelete = async () => {
-    await removeBeer(beer.id);
+    try {
+        await removeBeer(beer);
+        toast({
+            title: 'Beer Deleted',
+            description: `"${beer.name}" has been removed.`,
+        });
+    } catch (error) {
+        console.error("Error removing beer:", error);
+        toast({
+            variant: "destructive",
+            title: "Deletion Failed",
+            description: "Could not remove beer. Please try again.",
+        });
+    }
   };
 
   return (
