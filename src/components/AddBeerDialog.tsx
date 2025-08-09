@@ -21,6 +21,7 @@ import { Plus } from 'lucide-react';
 import type { Beer } from '@/lib/types';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
+import { CameraCapture } from './CameraCapture';
 
 const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -56,6 +57,12 @@ export function AddBeerDialog() {
   });
 
   const imageRef = form.register('image');
+  
+  const handlePhotoTaken = (imageFile: File) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(imageFile);
+    form.setValue('image', dataTransfer.files, { shouldValidate: true });
+  };
 
   function onSubmit(data: BeerFormValues) {
     console.log('New beer submitted:', data);
@@ -186,19 +193,22 @@ export function AddBeerDialog() {
                 </FormItem>
               )}
             />
-             <FormField
-                control={form.control}
-                name="image"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image</FormLabel>
-                    <FormControl>
-                      <Input type="file" accept="image/*" {...imageRef} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="image"
+              render={() => (
+                <FormItem>
+                  <FormLabel>Image</FormLabel>
+                  <FormControl>
+                    <div className="flex items-center gap-2">
+                      <Input type="file" accept="image/*" className="flex-grow" {...imageRef} />
+                      <CameraCapture onPhotoTaken={handlePhotoTaken} />
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="rating"

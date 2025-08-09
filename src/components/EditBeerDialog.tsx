@@ -21,6 +21,7 @@ import { Pencil } from 'lucide-react';
 import type { Beer } from '@/lib/types';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
+import { CameraCapture } from './CameraCapture';
 
 const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -50,6 +51,12 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
   });
   
   const imageRef = form.register('image');
+
+  const handlePhotoTaken = (imageFile: File) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(imageFile);
+    form.setValue('image', dataTransfer.files, { shouldValidate: true });
+  };
 
   function onSubmit(data: BeerFormValues) {
     console.log('Updated beer submitted:', data);
@@ -182,11 +189,14 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
              <FormField
                 control={form.control}
                 name="image"
-                render={({ field }) => (
+                render={() => (
                   <FormItem>
                     <FormLabel>Image (optional)</FormLabel>
                     <FormControl>
-                      <Input type="file" accept="image/*" {...imageRef} />
+                      <div className="flex items-center gap-2">
+                        <Input type="file" accept="image/*" className="flex-grow" {...imageRef} />
+                        <CameraCapture onPhotoTaken={handlePhotoTaken} />
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
