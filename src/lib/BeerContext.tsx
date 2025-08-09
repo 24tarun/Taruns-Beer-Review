@@ -3,9 +3,8 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Beer } from '@/lib/types';
-import { beers as initialBeers } from '@/lib/data';
 import { db } from './firebase'; 
-import { collection, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { addBeerAction, updateBeerAction, removeBeerAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -33,23 +32,6 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const { toast } = useToast();
 
   useEffect(() => {
-    const seedDatabase = async () => {
-        const querySnapshot = await getDocs(beersCollectionRef);
-        if (querySnapshot.empty) {
-            console.log("Beers collection is empty. Seeding database...");
-            const batch = writeBatch(db);
-            initialBeers.forEach((beer) => {
-                const { id, ...beerData } = beer;
-                const newDocRef = doc(beersCollectionRef);
-                batch.set(newDocRef, { ...beerData, createdAt: new Date() });
-            });
-            await batch.commit();
-            console.log("Database seeded successfully.");
-        }
-    };
-    
-    seedDatabase().catch(console.error);
-
     const q = query(beersCollectionRef, orderBy('date', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
         const beersData = snapshot.docs.map(doc => {
