@@ -4,6 +4,7 @@
 import { useState, useMemo, ChangeEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { BeerCard } from '@/components/BeerCard';
+import Image from 'next/image';
 import { useBeer } from '@/lib/BeerContext';
 
 export default function Home() {
@@ -36,6 +37,14 @@ export default function Home() {
         />
       </div>
       
+      {/* Placeholder image based on the error message */}
+      {/* This is assumed to be the LCP based on the error */}
+      <div className="max-w-md mx-auto mb-12">
+        <Image src="https://placehold.co/600x450.png" alt="Beer image placeholder" width={600} height={450} className="w-full h-auto object-cover" priority />
+      </div>
+
+
+
       {filteredBeers.length > 0 ? (
         <div className="flex flex-col items-center gap-12 max-w-2xl mx-auto">
           {filteredBeers.map((beer) => (
