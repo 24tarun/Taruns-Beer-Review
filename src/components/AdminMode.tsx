@@ -71,8 +71,8 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
         <AddBeerDialog beers={beers} setBeers={setBeers} />
         <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                    <Unlock />
+                <Button variant="outline" size="icon">
+                    <Unlock className="text-primary" />
                     <span className="sr-only">Admin Menu</span>
                 </Button>
             </DropdownMenuTrigger>
