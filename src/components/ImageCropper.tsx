@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { Button } from './ui/button';
@@ -21,10 +21,15 @@ export function ImageCropper({ imageFile, onCropComplete }: ImageCropperProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [isOpen, setIsOpen] = useState(true);
 
-  const fileUrl = URL.createObjectURL(imageFile);
-  if (imgSrc !== fileUrl) {
-    setImgSrc(fileUrl);
-  }
+  useEffect(() => {
+    if (imageFile) {
+        const fileUrl = URL.createObjectURL(imageFile);
+        setImgSrc(fileUrl);
+        // Clean up the object URL on unmount
+        return () => URL.revokeObjectURL(fileUrl);
+    }
+  }, [imageFile]);
+
 
   function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
     const { width, height } = e.currentTarget;
