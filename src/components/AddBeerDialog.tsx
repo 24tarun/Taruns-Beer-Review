@@ -31,7 +31,7 @@ const beerFormSchema = z.object({
   price: z.coerce.number(),
   description: z.string(),
   rating: z.coerce.number(),
-  image: z.instanceof(File, { message: 'Image is required.' }),
+  image: z.instanceof(File).optional(),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -64,11 +64,22 @@ export function AddBeerDialog() {
     setIsSubmitting(true);
     try {
       const { image, ...beerData } = data;
+      
+      if (!image) {
+        toast({
+          variant: 'destructive',
+          title: 'Image Required',
+          description: 'Please select an image before submitting.',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       await addBeer(beerData, image);
 
       toast({
         title: 'Beer Added!',
-        description: `${data.name} has been successfully added to the collection.`,
+        description: `${data.name || 'New Beer'} has been successfully added to the collection.`,
       });
       form.reset();
       setOpen(false);
