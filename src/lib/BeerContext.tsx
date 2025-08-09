@@ -4,12 +4,14 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import type { Beer } from '@/lib/types';
 import { beers as initialBeers } from '@/lib/data';
+import { storage } from './firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 interface BeerContextType {
   beers: Beer[];
   setBeers: (beers: Beer[]) => void;
-  addBeer: (beer: Beer) => void;
-  updateBeer: (updatedBeer: Beer) => void;
+  addBeer: (beer: Omit<Beer, 'id' | 'imageUrl'>, imageFile: File) => Promise<void>;
+  updateBeer: (updatedBeer: Beer, imageFile?: File) => Promise<void>;
   removeBeer: (beerId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (isAdmin: boolean) => void;
@@ -19,22 +21,44 @@ interface BeerContextType {
 
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
 
+async function uploadImage(file: File, beerName: string): Promise<string> {
+    const storageRef = ref(storage, `beers/${Date.now()}_${beerName.replace(/\s+/g, '_')}`);
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    return downloadURL;
+}
+
 export function BeerProvider({ children }: { children: ReactNode }) {
   const [beers, setBeers] = useState<Beer[]>(initialBeers);
   const [isAdmin, setIsAdmin] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const addBeer = (beer: Beer) => {
-    setBeers((prevBeers) => [beer, ...prevBeers]);
+  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl'>, imageFile: File) => {
+    const imageUrl = await uploadImage(imageFile, beerData.name);
+    const newBeer: Beer = {
+        ...beerData,
+        id: new Date().toISOString(), // simple id
+        imageUrl,
+    };
+    setBeers((prevBeers) => [newBeer, ...prevBeers]);
   };
 
-  const updateBeer = (updatedBeer: Beer) => {
+  const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
+    let imageUrl = updatedBeer.imageUrl;
+    if (imageFile) {
+        imageUrl = await uploadImage(imageFile, updatedBeer.name);
+    }
+    
+    const finalBeer = { ...updatedBeer, imageUrl };
+
     setBeers((prevBeers) =>
-      prevBeers.map((beer) => (beer.id === updatedBeer.id ? updatedBeer : beer))
+      prevBeers.map((beer) => (beer.id === finalBeer.id ? finalBeer : beer))
     );
   };
 
   const removeBeer = (beerId: string) => {
+    // Note: This does not delete the image from Firebase Storage.
+    // A more robust solution would involve deleting the file from storage as well.
     setBeers((prevBeers) => prevBeers.filter((beer) => beer.id !== beerId));
   };
 

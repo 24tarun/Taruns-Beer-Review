@@ -41,39 +41,44 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
   const { toast } = useToast();
   const { updateBeer } = useBeer();
   const [open, setOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
     defaultValues: {
       ...beer,
-      image: undefined, // Clear image field on open
+      image: undefined,
     },
   });
-  
-  const imageRef = form.register('image');
 
   const handlePhotoTaken = (imageFile: File) => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(imageFile);
-    form.setValue('image', dataTransfer.files, { shouldValidate: true });
+    form.setValue('image', imageFile, { shouldValidate: true });
   };
 
-  function onSubmit(data: BeerFormValues) {
-    console.log('Updated beer submitted:', data);
+  async function onSubmit(data: BeerFormValues) {
+    setIsSubmitting(true);
+    try {
+      const { image, ...beerData } = data;
+      
+      const updatedBeerWithId = { ...beer, ...beerData };
 
-    const updatedBeer: Beer = {
-        ...beer, // keep original id and imageUrl if not updated
-        ...data,
-        imageUrl: data.image?.[0] ? URL.createObjectURL(data.image[0]) : beer.imageUrl,
-    };
-    
-    updateBeer(updatedBeer);
+      await updateBeer(updatedBeerWithId, image as File | undefined);
 
-    toast({
-      title: 'Beer Updated!',
-      description: `${data.name} has been successfully updated.`,
-    });
-    setOpen(false);
+      toast({
+        title: 'Beer Updated!',
+        description: `${data.name} has been successfully updated.`,
+      });
+      setOpen(false);
+    } catch (error) {
+      console.error("Failed to update beer:", error);
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: "Could not upload new image. Please try again.",
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   return (
@@ -189,13 +194,18 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
              <FormField
                 control={form.control}
                 name="image"
-                render={() => (
+                render={({ field }) => (
                   <FormItem>
                     <FormLabel>Image (optional)</FormLabel>
                     <FormControl>
                       <div className="flex items-center gap-2">
-                        <Input type="file" accept="image/*" className="flex-grow" {...imageRef} />
-                        <CameraCapture onPhotoTaken={handlePhotoTaken} />
+                         <Input 
+                          type="file" 
+                          accept="image/*" 
+                          className="flex-grow" 
+                          onChange={(e) => field.onChange(e.target.files ? e.target.files[0] : null)}
+                        />
+                        <CameraCapture onPhotoTaken={(file) => field.onChange(file)} />
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -215,7 +225,9 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                 </FormItem>
               )}
             />
-            <Button type="submit" size="lg" className="w-full">Save Changes</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving...' : 'Save Changes'}
+            </Button>
           </form>
         </Form>
       </DialogContent>

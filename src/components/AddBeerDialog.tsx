@@ -18,7 +18,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Plus } from 'lucide-react';
-import type { Beer } from '@/lib/types';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
 import { CameraCapture } from './CameraCapture';
@@ -32,7 +31,7 @@ const beerFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   rating: z.coerce.number().min(0, 'Rating must be between 0 and 10.').max(10, 'Rating must be between 0 and 10.'),
-  image: z.any().refine((files) => files?.length === 1, 'Image is required.'),
+  image: z.any().refine((files) => files?.[0], 'Image is required.'),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -41,6 +40,7 @@ export function AddBeerDialog() {
   const { toast } = useToast();
   const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
@@ -59,28 +59,31 @@ export function AddBeerDialog() {
   const imageRef = form.register('image');
   
   const handlePhotoTaken = (imageFile: File) => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(imageFile);
-    form.setValue('image', dataTransfer.files, { shouldValidate: true });
+    form.setValue('image', imageFile, { shouldValidate: true });
   };
 
-  function onSubmit(data: BeerFormValues) {
-    console.log('New beer submitted:', data);
+  async function onSubmit(data: BeerFormValues) {
+    setIsSubmitting(true);
+    try {
+      const { image, ...beerData } = data;
+      await addBeer(beerData, image as File);
 
-    const newBeer: Beer = {
-        ...data,
-        id: new Date().toISOString(), // simple id
-        imageUrl: URL.createObjectURL(data.image[0]), // temporary local URL
-    };
-    
-    addBeer(newBeer);
-
-    toast({
-      title: 'Beer Added!',
-      description: `${data.name} has been successfully added to the collection.`,
-    });
-    form.reset();
-    setOpen(false);
+      toast({
+        title: 'Beer Added!',
+        description: `${data.name} has been successfully added to the collection.`,
+      });
+      form.reset();
+      setOpen(false);
+    } catch (error) {
+       console.error("Failed to add beer:", error);
+       toast({
+        variant: "destructive",
+        title: "Upload Failed",
+        description: "Could not upload image to Firebase Storage. Please try again.",
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   return (
@@ -196,13 +199,18 @@ export function AddBeerDialog() {
             <FormField
               control={form.control}
               name="image"
-              render={() => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Image</FormLabel>
                   <FormControl>
                     <div className="flex items-center gap-2">
-                      <Input type="file" accept="image/*" className="flex-grow" {...imageRef} />
-                      <CameraCapture onPhotoTaken={handlePhotoTaken} />
+                      <Input 
+                        type="file" 
+                        accept="image/*" 
+                        className="flex-grow" 
+                        onChange={(e) => field.onChange(e.target.files ? e.target.files[0] : null)}
+                      />
+                      <CameraCapture onPhotoTaken={(file) => field.onChange(file)} />
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -222,7 +230,9 @@ export function AddBeerDialog() {
                 </FormItem>
               )}
             />
-            <Button type="submit" size="lg" className="w-full">Add Beer</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? 'Adding...' : 'Add Beer'}
+            </Button>
           </form>
         </Form>
       </DialogContent>
