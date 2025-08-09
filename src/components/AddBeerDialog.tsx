@@ -31,7 +31,7 @@ const beerFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   rating: z.coerce.number().min(0, 'Rating must be between 0 and 10.').max(10, 'Rating must be between 0 and 10.'),
-  image: z.any().refine((files) => files?.[0], 'Image is required.'),
+  image: z.instanceof(File, { message: 'Image is required.' }),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -55,8 +55,6 @@ export function AddBeerDialog() {
       rating: 5,
     },
   });
-
-  const imageRef = form.register('image');
   
   const handlePhotoTaken = (imageFile: File) => {
     form.setValue('image', imageFile, { shouldValidate: true });
@@ -66,7 +64,7 @@ export function AddBeerDialog() {
     setIsSubmitting(true);
     try {
       const { image, ...beerData } = data;
-      await addBeer(beerData, image as File);
+      await addBeer(beerData, image);
 
       toast({
         title: 'Beer Added!',
@@ -199,18 +197,19 @@ export function AddBeerDialog() {
             <FormField
               control={form.control}
               name="image"
-              render={({ field }) => (
+              render={({ field: { onChange, ...fieldProps} }) => (
                 <FormItem>
                   <FormLabel>Image</FormLabel>
                   <FormControl>
                     <div className="flex items-center gap-2">
                       <Input 
+                        {...fieldProps}
                         type="file" 
                         accept="image/*" 
                         className="flex-grow" 
-                        onChange={(e) => field.onChange(e.target.files ? e.target.files[0] : null)}
+                        onChange={(e) => onChange(e.target.files?.[0])}
                       />
-                      <CameraCapture onPhotoTaken={(file) => field.onChange(file)} />
+                      <CameraCapture onPhotoTaken={onChange} />
                     </div>
                   </FormControl>
                   <FormMessage />

@@ -33,7 +33,7 @@ export function BeerProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl'>, imageFile: File) => {
+  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile: File) => {
     const imageUrl = await uploadImage(imageFile, beerData.name);
     const newBeer: Beer = {
         ...beerData,

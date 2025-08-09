@@ -32,7 +32,7 @@ const beerFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   rating: z.coerce.number().min(0, 'Rating must be between 0 and 10.').max(10, 'Rating must be between 0 and 10.'),
-  image: z.any().optional(),
+  image: z.instanceof(File).optional(),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -47,13 +47,10 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
     resolver: zodResolver(beerFormSchema),
     defaultValues: {
       ...beer,
+      date: new Date(beer.date).toISOString().split('T')[0],
       image: undefined,
     },
   });
-
-  const handlePhotoTaken = (imageFile: File) => {
-    form.setValue('image', imageFile, { shouldValidate: true });
-  };
 
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
@@ -62,7 +59,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
       
       const updatedBeerWithId = { ...beer, ...beerData };
 
-      await updateBeer(updatedBeerWithId, image as File | undefined);
+      await updateBeer(updatedBeerWithId, image);
 
       toast({
         title: 'Beer Updated!',
@@ -74,7 +71,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
       toast({
         variant: "destructive",
         title: "Update Failed",
-        description: "Could not upload new image. Please try again.",
+        description: "Could not update beer. Please try again.",
       });
     } finally {
         setIsSubmitting(false);
@@ -194,18 +191,19 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
              <FormField
                 control={form.control}
                 name="image"
-                render={({ field }) => (
+                render={({ field: { onChange, ...fieldProps } }) => (
                   <FormItem>
-                    <FormLabel>Image (optional)</FormLabel>
+                    <FormLabel>New Image (optional)</FormLabel>
                     <FormControl>
                       <div className="flex items-center gap-2">
-                         <Input 
+                         <Input
+                          {...fieldProps}
                           type="file" 
                           accept="image/*" 
                           className="flex-grow" 
-                          onChange={(e) => field.onChange(e.target.files ? e.target.files[0] : null)}
+                          onChange={(e) => onChange(e.target.files?.[0])}
                         />
-                        <CameraCapture onPhotoTaken={(file) => field.onChange(file)} />
+                        <CameraCapture onPhotoTaken={onChange} />
                       </div>
                     </FormControl>
                     <FormMessage />
