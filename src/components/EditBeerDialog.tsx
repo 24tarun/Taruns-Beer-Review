@@ -22,16 +22,17 @@ import type { Beer } from '@/lib/types';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
 import { CameraCapture } from './CameraCapture';
+import { ImageCropper } from './ImageCropper';
 
 const beerFormSchema = z.object({
-  name: z.string(),
-  brewery: z.string(),
-  style: z.string(),
-  location: z.string(),
-  date: z.string(),
-  price: z.coerce.number(),
-  description: z.string(),
-  rating: z.coerce.number(),
+  name: z.string().optional(),
+  brewery: z.string().optional(),
+  style: z.string().optional(),
+  location: z.string().optional(),
+  date: z.string().optional(),
+  price: z.coerce.number().optional(),
+  description: z.string().optional(),
+  rating: z.coerce.number().optional(),
   image: z.instanceof(File).optional(),
 });
 
@@ -42,22 +43,57 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
   const { updateBeer } = useBeer();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<File | null>(null);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
     defaultValues: {
-      ...beer,
-      date: new Date(beer.date).toISOString().split('T')[0],
+      name: beer.name || '',
+      brewery: beer.brewery || '',
+      style: beer.style || '',
+      location: beer.location || '',
+      date: beer.date ? new Date(beer.date).toISOString().split('T')[0] : '',
+      price: beer.price || 0,
+      description: beer.description || '',
+      rating: beer.rating || 0,
       image: undefined,
     },
   });
+  
+  const handleFileChange = (file?: File) => {
+    if (file) {
+      setImageToCrop(file);
+    }
+  };
+
+  const handlePhotoTaken = (imageFile: File) => {
+    setImageToCrop(imageFile);
+  };
+  
+  const handleCroppedImage = (croppedImage: File | null) => {
+    if (croppedImage) {
+        form.setValue('image', croppedImage, { shouldValidate: true });
+    }
+    setImageToCrop(null); 
+  }
 
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
       const { image, ...beerData } = data;
       
-      const updatedBeerWithId = { ...beer, ...beerData };
+      const updatedBeerData = {
+          name: data.name || '',
+          brewery: data.brewery || '',
+          style: data.style || '',
+          location: data.location || '',
+          date: data.date || '',
+          price: data.price || 0,
+          description: data.description || '',
+          rating: data.rating || 0,
+      }
+
+      const updatedBeerWithId = { ...beer, ...updatedBeerData };
 
       await updateBeer(updatedBeerWithId, image);
 
@@ -91,6 +127,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
           <DialogTitle>Edit Beer</DialogTitle>
           <DialogDescription>Update the details for this beer.</DialogDescription>
         </DialogHeader>
+        {imageToCrop && <ImageCropper imageFile={imageToCrop} onCropComplete={handleCroppedImage} />}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -100,7 +137,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                 <FormItem>
                   <FormLabel>Beer Name</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -114,7 +151,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                   <FormItem>
                     <FormLabel>Brewery</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -127,7 +164,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                   <FormItem>
                     <FormLabel>Style</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -141,7 +178,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                 <FormItem>
                   <FormLabel>Location</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -155,7 +192,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                   <FormItem>
                     <FormLabel>Tasting Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} value={field.value ?? ''}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,7 +205,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                   <FormItem>
                     <FormLabel>Price</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} />
+                      <Input type="number" step="0.01" {...field} value={field.value ?? 0} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -182,7 +219,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -191,21 +228,21 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
              <FormField
                 control={form.control}
                 name="image"
-                render={({ field: { onChange, ...fieldProps } }) => (
+                render={({ field }) => (
                   <FormItem>
                     <FormLabel>New Image (optional)</FormLabel>
                     <FormControl>
                       <div className="flex items-center gap-2">
                          <Input
-                          {...fieldProps}
                           type="file" 
                           accept="image/*" 
                           className="flex-grow" 
-                          onChange={(e) => onChange(e.target.files?.[0])}
+                          onChange={(e) => handleFileChange(e.target.files?.[0])}
                         />
-                        <CameraCapture onPhotoTaken={onChange} />
+                        <CameraCapture onPhotoTaken={handlePhotoTaken} />
                       </div>
                     </FormControl>
+                     {form.watch('image') && <p className="text-sm text-muted-foreground mt-2">Image selected: {form.watch('image')?.name}</p>}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -217,7 +254,7 @@ export function EditBeerDialog({ beer }: { beer: Beer }) {
                 <FormItem>
                   <FormLabel>Rating (0-10)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.1" min="0" max="10" {...field} />
+                    <Input type="number" step="0.1" min="0" max="10" {...field} value={field.value ?? 0} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
