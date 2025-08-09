@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -27,7 +26,7 @@ const beerFormSchema = z.object({
   date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format.'),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
-  rating: z.number().min(0).max(10),
+  rating: z.coerce.number().min(0, 'Rating must be between 0 and 10.').max(10, 'Rating must be between 0 and 10.'),
   image: z.any().refine((files) => files?.length === 1, 'Image is required.'),
 });
 
@@ -35,7 +34,6 @@ type BeerFormValues = z.infer<typeof beerFormSchema>;
 
 export default function AdminPage() {
   const { toast } = useToast();
-  const [ratingValue, setRatingValue] = useState(5);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
@@ -59,7 +57,6 @@ export default function AdminPage() {
       variant: 'default',
     });
     form.reset();
-    setRatingValue(5);
   }
   
   return (
@@ -159,18 +156,9 @@ export default function AdminPage() {
               name="rating"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Rating: <span className="font-bold text-primary">{ratingValue.toFixed(1)}</span> / 10</FormLabel>
+                  <FormLabel>Rating (0.0 - 10.0)</FormLabel>
                   <FormControl>
-                    <Slider
-                      min={0}
-                      max={10}
-                      step={0.1}
-                      defaultValue={[field.value]}
-                      onValueChange={(value) => {
-                        field.onChange(value[0]);
-                        setRatingValue(value[0]);
-                      }}
-                    />
+                    <Input type="number" step="0.1" min="0" max="10" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
