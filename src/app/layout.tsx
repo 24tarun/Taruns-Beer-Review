@@ -4,11 +4,20 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/Header';
 import { cn } from '@/lib/utils';
-import { Inter } from 'next/font/google';
+import { Alegreya } from 'next/font/google';
 import AdminMode from '@/components/AdminMode';
 import { BeerProvider } from '@/lib/BeerContext';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const alegreya = Alegreya({
+  subsets: ['latin'],
+  variable: '--font-sans',
+});
+
+export const metadata = {
+  title: "Hopsage",
+  description: "Your personal beer review collection.",
+  manifest: "/manifest.webmanifest",
+};
 
 export default function RootLayout({
   children,
@@ -17,7 +26,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn('min-h-screen bg-background font-sans antialiased', inter.variable)}>
+      <head>
+        <meta name="theme-color" content="#FFBF00" />
+      </head>
+      <body className={cn('min-h-screen bg-background font-sans antialiased', alegreya.variable)}>
         <BeerProvider>
           <div className="relative flex min-h-screen flex-col">
             <Header>

@@ -12,7 +12,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
         <div className="flex items-center justify-between h-20">
           <Link href="/" className="flex items-center gap-2 text-2xl font-bold font-headline text-foreground whitespace-nowrap">
             <Beer className="h-8 w-8 text-primary" />
-            <span>Beer Review</span>
+            <span>Hopsage</span>
           </Link>
           <div className="flex items-center gap-4">
             {children}
