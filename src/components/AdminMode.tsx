@@ -40,9 +40,9 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handlePasswordCheck = () => {
-    // In a real app, this would be a more secure check.
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin';
-    if (password === adminPassword) {
+    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+
+    if (adminPassword && password === adminPassword) {
       setIsAdmin(true);
       toast({
         title: 'Admin Mode Enabled',
