@@ -43,7 +43,6 @@ export function BeerCard({ beer }: { beer: Beer }) {
         </CardHeader>
 
         <CardContent className="py-2">
-             <Badge variant="secondary" className="text-sm font-bold mb-2">{beer.style}</Badge>
             <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
         </CardContent>
 
