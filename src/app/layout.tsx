@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Hopsage',
+  title: 'Beer Review',
   description: 'Your personal beer tasting companion.',
 };
 

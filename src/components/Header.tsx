@@ -20,7 +20,7 @@ export function Header() {
         <div className="flex items-center justify-between h-20">
           <Link href="/" className="flex items-center gap-2 text-2xl font-bold font-headline text-primary-foreground whitespace-nowrap">
             <Beer className="h-8 w-8 text-primary" />
-            <span>Hopsage</span>
+            <span>Beer Review</span>
           </Link>
           <nav className="hidden md:flex items-center gap-2">
             {navLinks.map((link) => (

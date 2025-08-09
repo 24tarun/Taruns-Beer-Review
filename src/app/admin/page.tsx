@@ -63,7 +63,7 @@ export default function AdminPage() {
     <Card className="shadow-lg">
       <CardHeader>
         <CardTitle className="text-3xl font-headline">Add a New Beer</CardTitle>
-        <CardDescription>Fill out the details below to add a new beer to the Hopsage collection.</CardDescription>
+        <CardDescription>Fill out the details below to add a new beer to your collection.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
