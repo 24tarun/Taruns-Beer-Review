@@ -64,7 +64,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </div>
             <div className="font-bold text-xl flex items-center gap-2 text-amber-500">
                 <Star className="w-6 h-6 fill-amber-500" />
-                <span>{beer.rating.toFixed(1)}</span>
+                <span>{beer.rating.toFixed(1).replace(',', '.')}</span>
                 <span className="text-sm font-normal text-muted-foreground">/ 10</span>
             </div>
         </CardFooter>
