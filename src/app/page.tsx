@@ -44,8 +44,8 @@ export default function Home() {
       </div>
       
       {filteredBeers.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-          {filteredBeers.map((beer, index) => (
+        <div className="max-w-2xl mx-auto space-y-8">
+          {filteredBeers.map((beer) => (
             <BeerCard key={beer.id} beer={beer} />
           ))}
         </div>

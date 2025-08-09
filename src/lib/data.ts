@@ -10,7 +10,7 @@ export const beers: Beer[] = [
     price: 6.99,
     description: 'A smooth, malty amber ale with hints of caramel and a balanced hop finish. Perfectly refreshing.',
     rating: 8.5,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
   {
     id: '2',
@@ -21,7 +21,7 @@ export const beers: Beer[] = [
     price: 7.5,
     description: 'A vibrant IPA bursting with citrus and pine notes, culminating in a satisfyingly bitter conclusion.',
     rating: 9.0,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
   {
     id: '3',
@@ -32,7 +32,7 @@ export const beers: Beer[] = [
     price: 8.0,
     description: 'Rich and creamy with deep flavors of roasted coffee and dark chocolate. A perfect winter warmer.',
     rating: 9.2,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
   {
     id: '4',
@@ -43,7 +43,7 @@ export const beers: Beer[] = [
     price: 7.25,
     description: 'A juicy and hazy pale ale with low bitterness and a big tropical fruit aroma. Easy drinking.',
     rating: 8.8,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
   {
     id: '5',
@@ -54,7 +54,7 @@ export const beers: Beer[] = [
     price: 6.5,
     description: 'A crisp, clean lager with a beautiful crimson hue and a light, toasty malt character.',
     rating: 8.1,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
   {
     id: '6',
@@ -65,6 +65,6 @@ export const beers: Beer[] = [
     price: 7.75,
     description: 'A complex porter with notes of toffee, nuts, and a hint of smoke. Full-bodied and satisfying.',
     rating: 9.5,
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://placehold.co/600x450.png',
   },
 ];

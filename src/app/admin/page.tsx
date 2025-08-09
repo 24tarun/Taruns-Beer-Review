@@ -24,12 +24,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   brewery: z.string().min(2, 'Brewery must be at least 2 characters.'),
-  style: z.string().min(2, 'Style must be at least 2 characters.'),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format.'),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   rating: z.number().min(0).max(10),
-  imageUrl: z.string().url('Please enter a valid URL.'),
+  image: z.any().refine((files) => files?.length === 1, 'Image is required.'),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -43,14 +42,14 @@ export default function AdminPage() {
     defaultValues: {
       name: '',
       brewery: '',
-      style: '',
       date: new Date().toISOString().split('T')[0],
       price: 0,
       description: '',
       rating: 5,
-      imageUrl: '',
     },
   });
+
+  const imageRef = form.register('image');
 
   function onSubmit(data: BeerFormValues) {
     console.log('New beer submitted:', data);
@@ -85,34 +84,19 @@ export default function AdminPage() {
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <FormField
-                control={form.control}
-                name="brewery"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Brewery</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Valley Brews" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="style"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Style</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Amber Ale" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="brewery"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Brewery</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Valley Brews" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <FormField
                 control={form.control}
@@ -156,15 +140,15 @@ export default function AdminPage() {
             />
              <FormField
                 control={form.control}
-                name="imageUrl"
+                name="image"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Image URL</FormLabel>
+                    <FormLabel>Image</FormLabel>
                     <FormControl>
-                      <Input type="url" placeholder="https://placehold.co/600x400.png" {...field} />
+                      <Input type="file" accept="image/*" {...imageRef} />
                     </FormControl>
                      <FormDescription>
-                       URL for the beer's image. Use a placeholder if you don't have one.
+                       Upload an image of the beer.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

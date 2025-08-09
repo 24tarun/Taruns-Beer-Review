@@ -8,7 +8,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
   return (
     <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
       <CardHeader>
-        <div className="aspect-video relative mb-4">
+        <div className="aspect-[4/3] relative mb-4">
           <Image
             src={beer.imageUrl}
             alt={`Image of ${beer.name}`}
