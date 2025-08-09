@@ -19,7 +19,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
         </div>
       )}
       <div className="relative md:w-1/2">
-        <div className="aspect-[4/3] w-full h-full">
+        <div className="aspect-[4/3] w-full">
             <Image
                 src={beer.imageUrl}
                 alt={`Image of ${beer.name}`}
