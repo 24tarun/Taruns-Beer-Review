@@ -24,44 +24,41 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useBeer } from '@/lib/BeerContext';
+import { login, logout } from '@/app/actions';
 
 export default function AdminMode() {
-  const { isAdmin, setIsAdmin, setAdminPassword } = useBeer();
+  const { isAdmin, setIsAdmin } = useBeer();
   const [password, setPassword] = useState('');
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const handlePasswordCheck = () => {
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+  const handleLogin = async () => {
+    const formData = new FormData();
+    formData.append('password', password);
 
-    if (adminPassword && password === adminPassword) {
+    const result = await login(formData);
+
+    if (result.success) {
       setIsAdmin(true);
-      setAdminPassword(password);
       setIsDialogOpen(false);
       setPassword('');
       toast({
         title: 'Admin Mode Enabled',
         description: 'You can now add, edit, and delete beers.',
       });
-    } else if (adminPassword) {
+    } else {
       toast({
         variant: 'destructive',
-        title: 'Incorrect Password',
-        description: 'Please try again.',
+        title: 'Login Failed',
+        description: result.error || 'Please try again.',
       });
-    } else {
-        toast({
-            variant: 'destructive',
-            title: 'Admin Not Configured',
-            description: 'The admin password is not set in the environment variables.',
-        });
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logout();
     setIsAdmin(false);
-    setAdminPassword('');
     toast({
       title: 'Admin Mode Disabled',
     });
@@ -101,21 +98,24 @@ export default function AdminMode() {
         <AlertDialogHeader>
           <AlertDialogTitle>Admin Access</AlertDialogTitle>
         </AlertDialogHeader>
-        <Input
-          type="password"
-          placeholder="...."
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handlePasswordCheck();
-            }
-          }}
-        />
+        <form action={handleLogin}>
+          <Input
+            type="password"
+            name="password"
+            placeholder="...."
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleLogin();
+              }
+            }}
+          />
+        </form>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handlePasswordCheck}>
+          <AlertDialogAction onClick={handleLogin}>
             Submit
           </AlertDialogAction>
         </AlertDialogFooter>

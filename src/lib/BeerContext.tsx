@@ -1,13 +1,17 @@
 
 'use client';
 
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, use } from 'react';
 import type { Beer } from '@/lib/types';
 import { beers as initialBeers } from '@/lib/data';
 import { db } from './firebase'; 
 import { collection, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
 import { addBeerAction, updateBeerAction, removeBeerAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { getIronSession } from 'iron-session';
+import { SessionData, sessionOptions } from './session';
+import { cookies } from 'next/headers';
+
 
 interface BeerContextType {
   beers: Beer[];
@@ -17,8 +21,6 @@ interface BeerContextType {
   removeBeer: (beer: Beer) => Promise<void>;
   isAdmin: boolean;
   setIsAdmin: (isAdmin: boolean) => void;
-  adminPassword: string,
-  setAdminPassword: (password: string) => void,
   searchTerm: string;
   setSearchTerm: (term: string) => void;
   loading: boolean;
@@ -27,10 +29,9 @@ interface BeerContextType {
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
 const beersCollectionRef = collection(db, "beers");
 
-export function BeerProvider({ children }: { children: ReactNode }) {
+export function BeerProvider({ children, initialIsAdmin = false }: { children: ReactNode, initialIsAdmin?: boolean }) {
   const [beers, setBeers] = useState<Beer[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminPassword, setAdminPassword] = useState('');
+  const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -81,22 +82,22 @@ export function BeerProvider({ children }: { children: ReactNode }) {
   const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile: File) => {
     if (!isAdmin) throw new Error("Not authorized");
     const imageArrayBuffer = await imageFile.arrayBuffer();
-    await addBeerAction(adminPassword, beerData, imageArrayBuffer);
+    await addBeerAction(beerData, imageArrayBuffer);
   };
 
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
     if (!isAdmin) throw new Error("Not authorized");
     const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
-    await updateBeerAction(adminPassword, updatedBeer, imageArrayBuffer);
+    await updateBeerAction(updatedBeer, imageArrayBuffer);
   };
 
   const removeBeer = async (beer: Beer) => {
     if (!isAdmin) throw new Error("Not authorized");
-    await removeBeerAction(adminPassword, beer);
+    await removeBeerAction(beer);
   };
 
   return (
-    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, adminPassword, setAdminPassword, searchTerm, setSearchTerm, loading }}>
+    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, searchTerm, setSearchTerm, loading }}>
       {children}
     </BeerContext.Provider>
   );

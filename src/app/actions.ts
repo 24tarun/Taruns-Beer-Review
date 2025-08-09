@@ -6,13 +6,38 @@ import { db, storage } from '@/lib/firebase-admin';
 import { ref, deleteObject } from 'firebase/storage';
 import { Beer } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
+import { getIronSession } from 'iron-session';
+import { sessionOptions, SessionData } from '@/lib/session';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
-function verifyPassword(password: string) {
-  const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
-  if (!adminPassword || password !== adminPassword) {
-    throw new Error('Unauthorized');
-  }
+async function verifySession() {
+    const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+    if (!session.isAdmin) {
+        throw new Error('Unauthorized');
+    }
 }
+
+export async function login(formData: FormData) {
+  const password = formData.get('password');
+  const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+  
+  if (adminPassword && password === adminPassword) {
+    const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+    session.isAdmin = true;
+    await session.save();
+    return { success: true };
+  }
+  
+  return { success: false, error: 'Incorrect password' };
+}
+
+export async function logout() {
+  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  session.destroy();
+  redirect('/');
+}
+
 
 async function getDownloadURL(path: string): Promise<string> {
     const bucket = db.app.options.storageBucket;
@@ -45,11 +70,10 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
 
 
 export async function addBeerAction(
-  password: string,
   beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number },
   imageArrayBuffer: ArrayBuffer
 ) {
-  verifyPassword(password);
+  await verifySession();
   
   const imageBuffer = Buffer.from(imageArrayBuffer);
   const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
@@ -66,11 +90,10 @@ export async function addBeerAction(
 }
 
 export async function updateBeerAction(
-  password: string,
   updatedBeer: Beer,
   imageArrayBuffer?: ArrayBuffer
 ) {
-    verifyPassword(password);
+    await verifySession();
 
     let imageUrl = updatedBeer.imageUrl;
     const { id, ...beerData } = updatedBeer;
@@ -105,8 +128,8 @@ export async function updateBeerAction(
 }
 
 
-export async function removeBeerAction(password: string, beer: Beer) {
-  verifyPassword(password);
+export async function removeBeerAction(beer: Beer) {
+  await verifySession();
   
   await db.collection('beers').doc(beer.id).delete();
 
