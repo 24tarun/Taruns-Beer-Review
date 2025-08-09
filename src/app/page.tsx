@@ -23,15 +23,6 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="space-y-4 text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-bold font-headline text-primary-foreground drop-shadow-sm">
-          Discover Your Next Favorite Beer
-        </h1>
-        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-          Explore our curated collection of exquisite craft beers from around the world.
-        </p>
-      </div>
-
       <div className="max-w-2xl mx-auto mb-12">
         <Input
           type="search"
