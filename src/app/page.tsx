@@ -1,14 +1,12 @@
 
 'use client';
 
-import { useState, useMemo, ChangeEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { useMemo } from 'react';
 import { BeerCard } from '@/components/BeerCard';
 import { useBeer } from '@/lib/BeerContext';
 
 export default function Home() {
-  const { beers } = useBeer();
-  const [searchTerm, setSearchTerm] = useState('');
+  const { beers, searchTerm } = useBeer();
 
   const filteredBeers = useMemo(() => {
     if (!searchTerm.trim()) {
@@ -25,17 +23,6 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="max-w-xl mx-auto mb-8">
-        <Input
-          type="search"
-          placeholder="Search by name, brewery, or style..."
-          value={searchTerm}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
-          className="w-full text-base p-6 rounded-full shadow-lg"
-          aria-label="Search for beers"
-        />
-      </div>
-
       {filteredBeers.length > 0 ? (
         <div className="flex flex-col items-center gap-8 max-w-2xl mx-auto">
           {filteredBeers.map((beer) => (

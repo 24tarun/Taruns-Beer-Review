@@ -13,6 +13,8 @@ interface BeerContextType {
   removeBeer: (beerId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (isAdmin: boolean) => void;
+  searchTerm: string;
+  setSearchTerm: (term: string) => void;
 }
 
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
@@ -20,6 +22,7 @@ const BeerContext = createContext<BeerContextType | undefined>(undefined);
 export function BeerProvider({ children }: { children: ReactNode }) {
   const [beers, setBeers] = useState<Beer[]>(initialBeers);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const addBeer = (beer: Beer) => {
     setBeers((prevBeers) => [beer, ...prevBeers]);
@@ -36,7 +39,7 @@ export function BeerProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin }}>
+    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, searchTerm, setSearchTerm }}>
       {children}
     </BeerContext.Provider>
   );
