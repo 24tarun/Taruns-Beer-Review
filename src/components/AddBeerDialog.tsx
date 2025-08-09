@@ -26,6 +26,7 @@ const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   brewery: z.string().min(2, 'Brewery must be at least 2 characters.'),
   style: z.string().min(2, 'Style must be at least 2 characters.'),
+  location: z.string().min(2, 'Location must be at least 2 characters.'),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format.'),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
@@ -46,6 +47,7 @@ export function AddBeerDialog() {
       name: '',
       brewery: '',
       style: '',
+      location: '',
       date: new Date().toISOString().split('T')[0],
       price: 0,
       description: '',
@@ -102,25 +104,40 @@ export function AddBeerDialog() {
                 </FormItem>
               )}
             />
-            <FormField
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="brewery"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brewery</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="style"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Style</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+             <FormField
               control={form.control}
-              name="brewery"
+              name="location"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Brewery</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="style"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Style</FormLabel>
+                  <FormLabel>Location</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>

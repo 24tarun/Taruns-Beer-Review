@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import type { Beer } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Star, Calendar, Euro, Building2 } from 'lucide-react';
+import { Star, Calendar, Euro, Building2, MapPin } from 'lucide-react';
 import { BeerActions } from './BeerActions';
 import { useBeer } from '@/lib/BeerContext';
 
@@ -35,9 +35,15 @@ export function BeerCard({ beer }: { beer: Beer }) {
       <div className="flex flex-col justify-between md:w-2/3">
         <CardHeader className="pb-2">
             <CardTitle className="text-3xl font-bold font-headline">{beer.name}</CardTitle>
-            <CardDescription className="flex items-center gap-2 text-base">
-                <Building2 className="h-4 w-4 text-muted-foreground" />
-                <span>{beer.brewery}</span>
+            <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
+                <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>{beer.brewery}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span>{beer.location}</span>
+                </div>
             </CardDescription>
         </CardHeader>
 
