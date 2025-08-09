@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Lock, Unlock, LogOut, Plus } from 'lucide-react';
+import { Lock, Unlock, LogOut } from 'lucide-react';
 import { AddBeerDialog } from './AddBeerDialog';
 import type { Beer } from '@/lib/types';
 import {
@@ -40,8 +40,9 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handlePasswordCheck = () => {
-    // In a real app, this would be a secure check.
-    if (password === 'admin') {
+    // In a real app, this would be a more secure check.
+    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin';
+    if (password === adminPassword) {
       setIsAdmin(true);
       toast({
         title: 'Admin Mode Enabled',
