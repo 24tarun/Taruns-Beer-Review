@@ -4,9 +4,8 @@
 import Image from 'next/image';
 import type { Beer } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Star, Calendar, DollarSign, Building2 } from 'lucide-react';
+import { Star, Calendar, Euro, Building2 } from 'lucide-react';
 import { BeerActions } from './BeerActions';
-import { Badge } from '@/components/ui/badge';
 import { useBeer } from '@/lib/BeerContext';
 
 export function BeerCard({ beer }: { beer: Beer }) {
@@ -53,7 +52,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
                     <span>{new Date(beer.date).toLocaleDateString()}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                    <DollarSign className="w-4 h-4" />
+                    <Euro className="w-4 h-4" />
                     <span>{beer.price.toFixed(2)}</span>
                 </div>
             </div>
