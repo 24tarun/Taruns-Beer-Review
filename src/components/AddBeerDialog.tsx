@@ -84,7 +84,7 @@ export function AddBeerDialog() {
           <span className="sr-only">Add Beer</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Beer</DialogTitle>
           <DialogDescription>Fill out the details below to add a new beer to your collection.</DialogDescription>
