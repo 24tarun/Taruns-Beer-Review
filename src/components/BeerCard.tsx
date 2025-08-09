@@ -7,12 +7,18 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Star, Calendar, Euro, Building2, MapPin } from 'lucide-react';
 import { BeerActions } from './BeerActions';
 import { useBeer } from '@/lib/BeerContext';
+import { useEffect, useState } from 'react';
 
 export function BeerCard({ beer }: { beer: Beer }) {
   const { isAdmin } = useBeer();
+  const [formattedDate, setFormattedDate] = useState('');
+
+  useEffect(() => {
+    setFormattedDate(new Date(beer.date).toLocaleDateString());
+  }, [beer.date]);
 
   return (
-    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group flex flex-col">
+    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group flex flex-col w-full">
       {isAdmin && (
         <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <BeerActions beer={beer} />
@@ -46,7 +52,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </CardDescription>
         </CardHeader>
 
-        <CardContent className="p-0 pb-4 flex-grow">
+        <CardContent className="p-0 pb-4 flex-grow h-16">
             <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
         </CardContent>
 
@@ -54,7 +60,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 sm:mb-0">
                 <div className="flex items-center gap-1.5">
                     <Calendar className="w-4 h-4" />
-                    <span>{new Date(beer.date).toLocaleDateString()}</span>
+                    <span>{formattedDate}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                     <Euro className="w-4 h-4" />
