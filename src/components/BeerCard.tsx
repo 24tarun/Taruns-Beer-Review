@@ -25,10 +25,6 @@ export function BeerCard({ beer }: { beer: Beer }) {
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
         <p className="text-muted-foreground">{beer.description}</p>
-        <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="secondary">{beer.style}</Badge>
-        </div>
       </CardContent>
       <CardFooter className="flex justify-between items-center bg-muted/50 p-4 border-t">
         <div className="flex flex-col gap-2">
