@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Lock, Plus } from 'lucide-react';
+import { Lock, Plus, LogOut } from 'lucide-react';
 import { AddBeerDialog } from './AddBeerDialog';
 import type { Beer } from '@/lib/types';
 
@@ -52,54 +52,56 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
 
   if (isAdmin) {
     return (
-      <div className="flex justify-end mb-4 gap-2">
+      <div className="flex items-center gap-2">
         <AddBeerDialog beers={beers} setBeers={setBeers} />
-        <Button variant="outline" onClick={() => setIsAdmin(false)}>Exit Admin Mode</Button>
+        <Button variant="ghost" size="icon" onClick={() => setIsAdmin(false)}>
+            <LogOut />
+            <span className="sr-only">Exit Admin Mode</span>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex justify-end mb-4">
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline">
-            <Lock className="mr-2 h-4 w-4" /> Admin Login
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Admin Access</AlertDialogTitle>
-            <AlertDialogDescription>
-              Please enter the admin password to manage the beer collection.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                // We need a way to close the dialog on success.
-                // AlertDialog doesn't have a programmatic close, so we'll click the action button.
-                document.getElementById('confirm-password')?.click();
-              }
-            }}
-          />
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction id="confirm-password" onClick={(e) => {
-              if (!handlePasswordCheck()) {
-                e.preventDefault(); // Prevent dialog from closing on incorrect password
-              }
-            }}>
-              Submit
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon">
+          <Lock />
+          <span className="sr-only">Admin Login</span>
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Admin Access</AlertDialogTitle>
+          <AlertDialogDescription>
+            Please enter the admin password to manage the beer collection.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <Input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              // We need a way to close the dialog on success.
+              // AlertDialog doesn't have a programmatic close, so we'll click the action button.
+              document.getElementById('confirm-password')?.click();
+            }
+          }}
+        />
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction id="confirm-password" onClick={(e) => {
+            if (!handlePasswordCheck()) {
+              e.preventDefault(); // Prevent dialog from closing on incorrect password
+            }
+          }}>
+            Submit
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

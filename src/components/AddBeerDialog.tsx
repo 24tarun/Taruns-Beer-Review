@@ -81,8 +81,9 @@ export function AddBeerDialog({ beers, setBeers }: AddBeerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" /> Add Beer
+        <Button variant="ghost" size="icon">
+          <Plus />
+          <span className="sr-only">Add Beer</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">

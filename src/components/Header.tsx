@@ -3,8 +3,9 @@
 
 import Link from 'next/link';
 import { Beer } from 'lucide-react';
+import React from 'react';
 
-export function Header() {
+export function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="bg-background/80 backdrop-blur-lg border-b border-border sticky top-0 z-50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -13,6 +14,9 @@ export function Header() {
             <Beer className="h-8 w-8 text-primary" />
             <span>Beer Review</span>
           </Link>
+          <div className="flex items-center gap-4">
+            {children}
+          </div>
         </div>
       </div>
     </header>

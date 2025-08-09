@@ -4,13 +4,15 @@
 import { useState, useMemo, ChangeEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { BeerCard } from '@/components/BeerCard';
-import { beers as allBeers } from '@/lib/data';
-import AdminMode from '@/components/AdminMode';
+import type { Beer } from '@/lib/types';
 
-export default function Home() {
+interface HomeProps {
+  isAdmin: boolean;
+  beers: Beer[];
+}
+
+export default function Home({ isAdmin, beers = [] }: HomeProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [beers, setBeers] = useState(allBeers);
 
   const filteredBeers = useMemo(() => {
     if (!searchTerm.trim()) {
@@ -27,7 +29,6 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <AdminMode isAdmin={isAdmin} setIsAdmin={setIsAdmin} beers={beers} setBeers={setBeers} />
       <div className="max-w-2xl mx-auto mb-12">
         <Input
           type="search"
