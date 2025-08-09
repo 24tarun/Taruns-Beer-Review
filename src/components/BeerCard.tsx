@@ -12,14 +12,14 @@ export function BeerCard({ beer }: { beer: Beer }) {
   const { isAdmin } = useBeer();
 
   return (
-    <Card className="flex flex-col md:flex-row overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group">
+    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group">
       {isAdmin && (
         <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <BeerActions beer={beer} />
         </div>
       )}
-      <div className="relative md:w-1/2">
-        <div className="aspect-[4/3] w-full">
+      <div className="relative">
+        <div className="aspect-[4/3] w-full relative">
             <Image
                 src={beer.imageUrl}
                 alt={`Image of ${beer.name}`}
@@ -29,13 +29,12 @@ export function BeerCard({ beer }: { beer: Beer }) {
             />
         </div>
          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent"></div>
-         
       </div>
       
-      <div className="flex flex-col justify-between md:w-1/2 p-2">
-        <CardHeader className="pb-2">
+      <div className="flex flex-col justify-between p-6">
+        <CardHeader className="p-0 pb-4">
             <CardTitle className="text-3xl font-bold font-headline">{beer.name}</CardTitle>
-            <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
+            <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base pt-2">
                 <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-muted-foreground" />
                     <span>{beer.brewery}</span>
@@ -47,12 +46,12 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </CardDescription>
         </CardHeader>
 
-        <CardContent className="py-2">
-            <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
+        <CardContent className="p-0 pb-4">
+            <p className="text-muted-foreground">{beer.description}</p>
         </CardContent>
 
-        <CardFooter className="flex-wrap justify-between items-center bg-transparent p-6 pt-2 mt-auto">
-            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-2 md:mb-0">
+        <CardFooter className="flex-wrap justify-between items-center bg-transparent p-0 mt-auto">
+            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 sm:mb-0">
                 <div className="flex items-center gap-1.5">
                     <Calendar className="w-4 h-4" />
                     <span>{new Date(beer.date).toLocaleDateString()}</span>
