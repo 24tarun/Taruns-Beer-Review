@@ -1,17 +1,13 @@
 
 'use client';
 
-import { createContext, useContext, useState, ReactNode, useEffect, use } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Beer } from '@/lib/types';
 import { beers as initialBeers } from '@/lib/data';
 import { db } from './firebase'; 
 import { collection, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
 import { addBeerAction, updateBeerAction, removeBeerAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { getIronSession } from 'iron-session';
-import { SessionData, sessionOptions } from './session';
-import { cookies } from 'next/headers';
-
 
 interface BeerContextType {
   beers: Beer[];

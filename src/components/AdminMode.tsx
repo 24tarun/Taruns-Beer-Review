@@ -102,7 +102,7 @@ export default function AdminMode() {
           <Input
             type="password"
             name="password"
-            placeholder="...."
+            placeholder="Enter password..."
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => {
