@@ -3,7 +3,6 @@
 
 import { Button } from '@/components/ui/button';
 import { Trash2, Pencil } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,15 +19,10 @@ import { useBeer } from '@/lib/BeerContext';
 import { EditBeerDialog } from './EditBeerDialog';
 
 export function BeerActions({ beer }: { beer: Beer }) {
-  const { toast } = useToast();
   const { removeBeer } = useBeer();
 
-  const handleDelete = () => {
-    removeBeer(beer.id);
-    toast({
-      title: 'Beer Deleted',
-      description: `${beer.name} has been removed from the collection.`,
-    });
+  const handleDelete = async () => {
+    await removeBeer(beer.id);
   };
 
   return (
@@ -46,7 +40,7 @@ export function BeerActions({ beer }: { beer: Beer }) {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the beer
-              "{beer.name}".
+              "{beer.name}" and its image from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
