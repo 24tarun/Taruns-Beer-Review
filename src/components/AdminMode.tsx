@@ -43,13 +43,9 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
 
     if (adminPassword && password === adminPassword) {
       setIsAdmin(true);
-      toast({
-        title: 'Admin Mode Enabled',
-        description: 'You can now add, edit, and delete beers.',
-      });
       setIsDialogOpen(false); // Close dialog on success
       setPassword('');
-    } else {
+    } else if (adminPassword) {
       toast({
         variant: 'destructive',
         title: 'Incorrect Password',
