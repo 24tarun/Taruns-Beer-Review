@@ -30,9 +30,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             />
         </div>
          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent"></div>
-         <div className="absolute bottom-4 left-4">
-            <Badge variant="secondary" className="text-sm font-bold">{beer.style}</Badge>
-        </div>
+         
       </div>
       
       <div className="flex flex-col justify-between md:w-2/3">
@@ -45,6 +43,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
         </CardHeader>
 
         <CardContent className="py-2">
+             <Badge variant="secondary" className="text-sm font-bold mb-2">{beer.style}</Badge>
             <p className="text-muted-foreground line-clamp-3">{beer.description}</p>
         </CardContent>
 
