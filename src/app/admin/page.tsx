@@ -75,7 +75,7 @@ export default function AdminPage() {
                 <FormItem>
                   <FormLabel>Beer Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Golden Amber Ale" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -88,7 +88,7 @@ export default function AdminPage() {
                 <FormItem>
                   <FormLabel>Brewery</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Valley Brews" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -115,7 +115,7 @@ export default function AdminPage() {
                   <FormItem>
                     <FormLabel>Price</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" placeholder="e.g., 6.99" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -129,7 +129,7 @@ export default function AdminPage() {
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Tasting notes, aroma, appearance..." {...field} />
+                    <Textarea {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
