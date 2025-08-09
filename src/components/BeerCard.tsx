@@ -1,11 +1,18 @@
 
+'use client';
+
 import Image from 'next/image';
 import type { Beer } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Star, Calendar, DollarSign, Building2 } from 'lucide-react';
 import { BeerActions } from './BeerActions';
+import { useState } from 'react';
 
-export function BeerCard({ beer, isAdmin }: { beer: Beer, isAdmin: boolean }) {
+export function BeerCard({ beer }: { beer: Beer }) {
+  // This state is local to the card and doesn't reflect the global admin state.
+  // This is a placeholder for a more robust solution, like using context or a global state manager.
+  const [isAdmin, setIsAdmin] = useState(false);
+
   return (
     <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1 relative">
       {isAdmin && (

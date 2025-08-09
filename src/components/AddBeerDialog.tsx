@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -17,10 +16,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Plus } from 'lucide-react';
 import type { Beer } from '@/lib/types';
 import { useState } from 'react';
+import { useBeer } from '@/lib/BeerContext';
 
 const beerFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -35,13 +35,9 @@ const beerFormSchema = z.object({
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
 
-interface AddBeerDialogProps {
-  beers: Beer[];
-  setBeers: (beers: Beer[]) => void;
-}
-
-export function AddBeerDialog({ beers, setBeers }: AddBeerDialogProps) {
+export function AddBeerDialog() {
   const { toast } = useToast();
+  const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
 
   const form = useForm<BeerFormValues>({
@@ -68,7 +64,7 @@ export function AddBeerDialog({ beers, setBeers }: AddBeerDialogProps) {
         imageUrl: URL.createObjectURL(data.image[0]), // temporary local URL
     };
     
-    setBeers([newBeer, ...beers]);
+    addBeer(newBeer);
 
     toast({
       title: 'Beer Added!',

@@ -4,14 +4,10 @@
 import { useState, useMemo, ChangeEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { BeerCard } from '@/components/BeerCard';
-import type { Beer } from '@/lib/types';
+import { useBeer } from '@/lib/BeerContext';
 
-interface HomeProps {
-  isAdmin: boolean;
-  beers: Beer[];
-}
-
-export default function Home({ isAdmin, beers = [] }: HomeProps) {
+export default function Home() {
+  const { beers } = useBeer();
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredBeers = useMemo(() => {
@@ -43,7 +39,7 @@ export default function Home({ isAdmin, beers = [] }: HomeProps) {
       {filteredBeers.length > 0 ? (
         <div className="max-w-2xl mx-auto space-y-8">
           {filteredBeers.map((beer) => (
-            <BeerCard key={beer.id} beer={beer} isAdmin={isAdmin} />
+            <BeerCard key={beer.id} beer={beer} />
           ))}
         </div>
       ) : (

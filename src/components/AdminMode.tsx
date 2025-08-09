@@ -17,7 +17,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Lock, Unlock, LogOut } from 'lucide-react';
 import { AddBeerDialog } from './AddBeerDialog';
-import type { Beer } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,14 +24,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-interface AdminModeProps {
-    isAdmin: boolean;
-    setIsAdmin: (isAdmin: boolean) => void;
-    beers: Beer[];
-    setBeers: (beers: Beer[]) => void;
-}
-
-export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: AdminModeProps) {
+export default function AdminMode() {
+  const [isAdmin, setIsAdmin] = useState(false);
   const [password, setPassword] = useState('');
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -64,7 +57,7 @@ export default function AdminMode({ isAdmin, setIsAdmin, beers, setBeers }: Admi
   if (isAdmin) {
     return (
       <div className="flex items-center gap-2">
-        <AddBeerDialog beers={beers} setBeers={setBeers} />
+        <AddBeerDialog />
         <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
