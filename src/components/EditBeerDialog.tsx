@@ -24,14 +24,14 @@ import { useBeer } from '@/lib/BeerContext';
 import { CameraCapture } from './CameraCapture';
 
 const beerFormSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters.'),
-  brewery: z.string().min(2, 'Brewery must be at least 2 characters.'),
-  style: z.string().min(2, 'Style must be at least 2 characters.'),
-  location: z.string().min(2, 'Location must be at least 2 characters.'),
-  date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format.'),
-  price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  description: z.string().min(10, 'Description must be at least 10 characters.'),
-  rating: z.coerce.number().min(0, 'Rating must be between 0 and 10.').max(10, 'Rating must be between 0 and 10.'),
+  name: z.string(),
+  brewery: z.string(),
+  style: z.string(),
+  location: z.string(),
+  date: z.string(),
+  price: z.coerce.number(),
+  description: z.string(),
+  rating: z.coerce.number(),
   image: z.instanceof(File).optional(),
 });
 
