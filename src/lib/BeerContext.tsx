@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 interface BeerContextType {
   beers: Beer[];
   setBeers: (beers: Beer[]) => void;
-  addBeer: (beer: Omit<Beer, 'id' | 'imageUrl'>, imageFile: File) => Promise<void>;
+  addBeer: (beer: Omit<Beer, 'id' | 'imageUrl'>, imageFile?: File) => Promise<void>;
   updateBeer: (updatedBeer: Beer, imageFile?: File) => Promise<void>;
   removeBeer: (beer: Beer) => Promise<void>;
   isAdmin: boolean;
@@ -57,9 +57,9 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     return () => unsubscribe();
   }, [toast]);
 
-  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile: File) => {
+  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile?: File) => {
     if (!isAdmin) throw new Error("Not authorized");
-    const imageArrayBuffer = await imageFile.arrayBuffer();
+    const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
     await addBeerAction(beerData, imageArrayBuffer);
   };
 

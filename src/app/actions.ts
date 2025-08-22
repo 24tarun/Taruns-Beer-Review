@@ -71,14 +71,20 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
 
 export async function addBeerAction(
   beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number },
-  imageArrayBuffer: ArrayBuffer
+  imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
   
-  const imageBuffer = Buffer.from(imageArrayBuffer);
-  const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
-  
-  const imageUrl = await uploadImage(imageBuffer, imageName);
+  let imageUrl: string;
+
+  if (imageArrayBuffer) {
+    const imageBuffer = Buffer.from(imageArrayBuffer);
+    const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
+    imageUrl = await uploadImage(imageBuffer, imageName);
+  } else {
+    imageUrl = 'https://placehold.co/600x450.png';
+  }
+
 
   await db.collection('beers').add({
     ...beerData,
@@ -100,7 +106,7 @@ export async function updateBeerAction(
 
     if (imageArrayBuffer) {
         // Delete old image if it exists and a new one is uploaded
-        if (updatedBeer.imageUrl) {
+        if (updatedBeer.imageUrl && !updatedBeer.imageUrl.includes('placehold.co')) {
             try {
                 const oldImageRef = ref({
                     bucket: db.app.options.storageBucket!,
@@ -133,7 +139,7 @@ export async function removeBeerAction(beer: Beer) {
   
   await db.collection('beers').doc(beer.id).delete();
 
-  if (beer.imageUrl) {
+  if (beer.imageUrl && !beer.imageUrl.includes('placehold.co')) {
     try {
         const imagePath = new URL(beer.imageUrl).pathname.substring(1).split('/').slice(2).join('/');
         const bucket = db.app.options.storageBucket;

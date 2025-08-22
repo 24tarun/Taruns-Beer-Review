@@ -81,16 +81,6 @@ export function AddBeerDialog() {
     try {
       const { image, ...beerData } = data;
       
-      if (!image) {
-        toast({
-          variant: 'destructive',
-          title: 'Image Required',
-          description: 'Please select an image before submitting.',
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
       const beerPayload = {
           name: data.name || '',
           brewery: data.brewery || '',
@@ -115,7 +105,7 @@ export function AddBeerDialog() {
        toast({
         variant: "destructive",
         title: "Upload Failed",
-        description: "Could not upload image to Firebase Storage. Please try again.",
+        description: "Could not add beer. Please try again.",
       });
     } finally {
         setIsSubmitting(false);
