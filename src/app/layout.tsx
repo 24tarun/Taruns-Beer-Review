@@ -20,7 +20,6 @@ const alegreya = Alegreya({
 export const metadata = {
   title: "Tarun's Beer Reviews",
   description: "Your personal beer review collection.",
-  manifest: "/manifest.webmanifest",
 };
 
 export default async function RootLayout({
@@ -28,7 +27,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  const cookieStore = await cookies();
+  const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
   const isAdmin = session.isAdmin || false;
 
   return (

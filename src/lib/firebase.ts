@@ -4,14 +4,17 @@ import { getStorage } from 'firebase/storage';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  "projectId": "hopsage",
-  "appId": "1:949418047971:web:8b4c1f6778a4d5839108d6",
-  "storageBucket": "hopsage.appspot.com",
-  "apiKey": "AIzaSyAjOd5Bq8JquXr4zSPu_nwrslqefHhOb9E",
-  "authDomain": "hopsage.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "949418047971"
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
+
+if (!firebaseConfig.projectId || !firebaseConfig.apiKey) {
+  throw new Error('Firebase configuration is incomplete. Check your environment variables.');
+}
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApps()[0];
 export const storage = getStorage(app);

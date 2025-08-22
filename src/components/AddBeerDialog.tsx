@@ -5,33 +5,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
+import { Plus, Camera } from 'lucide-react';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
-import { CameraCapture } from './CameraCapture';
-import { ImageCropper } from './ImageCropper';
 
 const beerFormSchema = z.object({
-  name: z.string().optional(),
-  brewery: z.string().optional(),
-  style: z.string().optional(),
-  location: z.string().optional(),
-  date: z.string().optional(),
-  price: z.coerce.number().optional(),
-  description: z.string().optional(),
-  rating: z.coerce.number().optional(),
+  name: z.string().min(1, 'Beer name is required'),
+  brewery: z.string().min(1, 'Brewery is required'),
+  style: z.string().min(1, 'Style is required'),
+  location: z.string().min(1, 'Location is required'),
+  date: z.string().min(1, 'Date is required'),
+  price: z.coerce.number().min(0, 'Price must be positive'),
+  description: z.string().min(1, 'Description is required'),
+  rating: z.coerce.number().min(0).max(10, 'Rating must be between 0 and 10'),
   image: z.instanceof(File).optional(),
 });
 
@@ -42,7 +31,6 @@ export function AddBeerDialog() {
   const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [imageToCrop, setImageToCrop] = useState<File | null>(null);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
@@ -55,60 +43,38 @@ export function AddBeerDialog() {
       price: 0,
       description: '',
       rating: 5,
-      image: undefined,
     },
   });
 
-  const handleFileChange = (file?: File) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
-      setImageToCrop(file);
+      form.setValue('image', file);
     }
   };
-  
-  const handlePhotoTaken = (imageFile: File) => {
-    setImageToCrop(imageFile);
-  };
-  
-  const handleCroppedImage = (croppedImage: File | null) => {
-    if (croppedImage) {
-        form.setValue('image', croppedImage, { shouldValidate: true });
-    }
-    setImageToCrop(null); // Close the cropper dialog
-  }
 
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
       const { image, ...beerData } = data;
       
-      const beerPayload = {
-          name: data.name || '',
-          brewery: data.brewery || '',
-          style: data.style || '',
-          location: data.location || '',
-          date: data.date || new Date().toISOString().split('T')[0],
-          price: data.price || 0,
-          description: data.description || '',
-          rating: data.rating || 0,
-      }
-
-      await addBeer(beerPayload, image);
+      await addBeer(beerData, image);
 
       toast({
         title: 'Beer Added!',
-        description: `${data.name || 'New Beer'} has been successfully added to the collection.`,
+        description: `${data.name} has been successfully added to the collection.`,
       });
       form.reset();
       setOpen(false);
     } catch (error) {
-       console.error("Failed to add beer:", error);
-       toast({
+      console.error("Failed to add beer:", error);
+      toast({
         variant: "destructive",
         title: "Upload Failed",
         description: "Could not add beer. Please try again.",
       });
     } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
   }
 
@@ -125,144 +91,128 @@ export function AddBeerDialog() {
           <DialogTitle>Add a New Beer</DialogTitle>
           <DialogDescription>Fill out the details below to add a new beer to your collection.</DialogDescription>
         </DialogHeader>
-        {imageToCrop && <ImageCropper imageFile={imageToCrop} onCropComplete={handleCroppedImage} />}
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Beer Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+        
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Beer Name *</label>
+            <Input 
+              {...form.register('name')} 
+              placeholder="Enter beer name"
             />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="brewery"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Brewery</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+            {form.formState.errors.name && (
+              <p className="text-sm text-red-500">{form.formState.errors.name.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Brewery *</label>
+              <Input 
+                {...form.register('brewery')} 
+                placeholder="Enter brewery name"
               />
-              <FormField
-                control={form.control}
-                name="style"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Style</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {form.formState.errors.brewery && (
+                <p className="text-sm text-red-500">{form.formState.errors.brewery.message}</p>
+              )}
             </div>
-             <FormField
-              control={form.control}
-              name="location"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Location</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Style *</label>
+              <Input 
+                {...form.register('style')} 
+                placeholder="e.g., IPA, Stout"
+              />
+              {form.formState.errors.style && (
+                <p className="text-sm text-red-500">{form.formState.errors.style.message}</p>
               )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tasting Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Price</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" {...field} value={field.value ?? 0} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Location *</label>
+            <Input 
+              {...form.register('location')} 
+              placeholder="Where did you try this beer?"
             />
-            <FormField
-              control={form.control}
-              name="image"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Image</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center gap-2">
-                      <Input 
-                        type="file" 
-                        accept="image/*" 
-                        className="flex-grow" 
-                        onChange={(e) => handleFileChange(e.target.files?.[0])}
-                      />
-                      <CameraCapture onPhotoTaken={handlePhotoTaken} />
-                    </div>
-                  </FormControl>
-                  {form.watch('image') && <p className="text-sm text-muted-foreground mt-2">Image selected: {form.watch('image')?.name}</p>}
-                  <FormMessage />
-                </FormItem>
+            {form.formState.errors.location && (
+              <p className="text-sm text-red-500">{form.formState.errors.location.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tasting Date *</label>
+              <Input 
+                type="date" 
+                {...form.register('date')} 
+              />
+              {form.formState.errors.date && (
+                <p className="text-sm text-red-500">{form.formState.errors.date.message}</p>
               )}
-            />
-            <FormField
-              control={form.control}
-              name="rating"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Rating (0-10)</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.1" min="0" max="10" {...field} value={field.value ?? 0} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Price *</label>
+              <Input 
+                type="number" 
+                step="0.01" 
+                min="0"
+                {...form.register('price')} 
+                placeholder="0.00"
+              />
+              {form.formState.errors.price && (
+                <p className="text-sm text-red-500">{form.formState.errors.price.message}</p>
               )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Description *</label>
+            <textarea 
+              {...form.register('description')} 
+              className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              placeholder="Describe the taste, aroma, and your experience..."
             />
-            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Adding...' : 'Add Beer'}
-            </Button>
-          </form>
-        </Form>
+            {form.formState.errors.description && (
+              <p className="text-sm text-red-500">{form.formState.errors.description.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Rating (0-10) *</label>
+            <Input 
+              type="number" 
+              step="0.1" 
+              min="0" 
+              max="10"
+              {...form.register('rating')} 
+              placeholder="5.0"
+            />
+            {form.formState.errors.rating && (
+              <p className="text-sm text-red-500">{form.formState.errors.rating.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Image (Optional)</label>
+            <div className="flex items-center gap-2">
+              <Input 
+                type="file" 
+                accept="image/*" 
+                className="flex-grow" 
+                onChange={handleFileChange}
+              />
+              <Button type="button" variant="outline" size="icon" disabled>
+                <Camera className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Upload a photo of the beer. Camera feature coming soon!
+            </p>
+          </div>
+
+          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Adding...' : 'Add Beer'}
+          </Button>
+        </form>
       </DialogContent>
     </Dialog>
   );

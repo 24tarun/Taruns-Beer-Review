@@ -25,18 +25,18 @@ export function BeerActions({ beer }: { beer: Beer }) {
 
   const handleDelete = async () => {
     try {
-        await removeBeer(beer);
-        toast({
-            title: 'Beer Deleted',
-            description: `"${beer.name}" has been removed.`,
-        });
+      await removeBeer(beer);
+      toast({
+        title: 'Beer Deleted',
+        description: `"${beer.name}" has been removed.`,
+      });
     } catch (error) {
-        console.error("Error removing beer:", error);
-        toast({
-            variant: "destructive",
-            title: "Deletion Failed",
-            description: "Could not remove beer. Please try again.",
-        });
+      console.error("Error removing beer:", error);
+      toast({
+        variant: "destructive",
+        title: "Deletion Failed",
+        description: "Could not remove beer. Please try again.",
+      });
     }
   };
 
@@ -55,7 +55,7 @@ export function BeerActions({ beer }: { beer: Beer }) {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the beer
-              "{beer.name}" and its image from the database.
+              &ldquo;{beer.name}&rdquo; and its image from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
