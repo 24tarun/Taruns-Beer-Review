@@ -58,7 +58,6 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   }, [toast]);
 
   const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile?: File) => {
-    if (!isAdmin) throw new Error("Not authorized");
     const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
     await addBeerAction(beerData, imageArrayBuffer);
   };
@@ -66,7 +65,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
     if (!isAdmin) throw new Error("Not authorized");
     const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
-    await updateBeerAction(updatedBeer, imageArrayBuffer);
+    await updateBeerAction(updatedBeer, imageArray-browser);
   };
 
   const removeBeer = async (beer: Beer) => {

@@ -39,7 +39,7 @@ type BeerFormValues = z.infer<typeof beerFormSchema>;
 
 export function AddBeerDialog() {
   const { toast } = useToast();
-  const { addBeer, isAdmin } = useBeer();
+  const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageToCrop, setImageToCrop] = useState<File | null>(null);
@@ -79,10 +79,6 @@ export function AddBeerDialog() {
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
-      if (!isAdmin) {
-        throw new Error('You must be an admin to perform this action.');
-      }
-      
       const { image, ...beerData } = data;
       
       const beerPayload = {
