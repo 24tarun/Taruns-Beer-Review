@@ -11,16 +11,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Plus, Camera } from 'lucide-react';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
+import { compressImage } from '@/lib/utils';
 
 const beerFormSchema = z.object({
-  name: z.string().min(1, 'Beer name is required'),
-  brewery: z.string().min(1, 'Brewery is required'),
-  style: z.string().min(1, 'Style is required'),
-  location: z.string().min(1, 'Location is required'),
-  date: z.string().min(1, 'Date is required'),
-  price: z.coerce.number().min(0, 'Price must be positive'),
-  description: z.string().min(1, 'Description is required'),
-  rating: z.coerce.number().min(0).max(10, 'Rating must be between 0 and 10'),
+  name: z.string().optional(),
+  brewery: z.string().optional(),
+  style: z.string().optional(),
+  location: z.string().optional(),
+  date: z.string().optional(),
+  price: z.coerce.number().optional(),
+  description: z.string().optional(),
+  rating: z.coerce.number().optional(),
   image: z.instanceof(File).optional(),
 });
 
@@ -46,10 +47,22 @@ export function AddBeerDialog() {
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      form.setValue('image', file);
+      // Allow up to 4MB
+      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
+      let processedFile = file;
+      if (file.size > maxSizeBytes) {
+        try {
+          processedFile = await compressImage(file, 4);
+        } catch (error) {
+          console.error('Error compressing image:', error);
+          // Fallback to original file if compression fails
+          processedFile = file;
+        }
+      }
+      form.setValue('image', processedFile);
     }
   };
 
@@ -58,11 +71,23 @@ export function AddBeerDialog() {
     try {
       const { image, ...beerData } = data;
       
-      await addBeer(beerData, image);
+      // Provide default values for empty fields
+      const beerPayload = {
+        name: data.name || 'Unnamed Beer',
+        brewery: data.brewery || 'Unknown Brewery',
+        style: data.style || 'Unknown Style',
+        location: data.location || 'Unknown Location',
+        date: data.date || new Date().toISOString().split('T')[0],
+        price: data.price || 0,
+        description: data.description || 'No description provided',
+        rating: data.rating || 5,
+      };
+      
+      await addBeer(beerPayload, image);
 
       toast({
         title: 'Beer Added!',
-        description: `${data.name} has been successfully added to the collection.`,
+        description: `${beerPayload.name} has been successfully added to the collection.`,
       });
       form.reset();
       setOpen(false);
@@ -89,106 +114,79 @@ export function AddBeerDialog() {
       <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Beer</DialogTitle>
-          <DialogDescription>Fill out the details below to add a new beer to your collection.</DialogDescription>
+          <DialogDescription>Fill out any details you want. All fields are optional!</DialogDescription>
         </DialogHeader>
         
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Beer Name *</label>
+            <label className="text-sm font-medium">Beer Name (Optional)</label>
             <Input 
               {...form.register('name')} 
               placeholder="Enter beer name"
             />
-            {form.formState.errors.name && (
-              <p className="text-sm text-red-500">{form.formState.errors.name.message}</p>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Brewery *</label>
+              <label className="text-sm font-medium">Brewery (Optional)</label>
               <Input 
                 {...form.register('brewery')} 
                 placeholder="Enter brewery name"
               />
-              {form.formState.errors.brewery && (
-                <p className="text-sm text-red-500">{form.formState.errors.brewery.message}</p>
-              )}
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Style *</label>
+              <label className="text-sm font-medium">Style (Optional)</label>
               <Input 
                 {...form.register('style')} 
                 placeholder="e.g., IPA, Stout"
               />
-              {form.formState.errors.style && (
-                <p className="text-sm text-red-500">{form.formState.errors.style.message}</p>
-              )}
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Location *</label>
+            <label className="text-sm font-medium">Location (Optional)</label>
             <Input 
               {...form.register('location')} 
               placeholder="Where did you try this beer?"
             />
-            {form.formState.errors.location && (
-              <p className="text-sm text-red-500">{form.formState.errors.location.message}</p>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tasting Date *</label>
+              <label className="text-sm font-medium">Tasting Date (Optional)</label>
               <Input 
                 type="date" 
                 {...form.register('date')} 
               />
-              {form.formState.errors.date && (
-                <p className="text-sm text-red-500">{form.formState.errors.date.message}</p>
-              )}
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Price *</label>
+              <label className="text-sm font-medium">Price (Optional)</label>
               <Input 
                 type="number" 
                 step="0.01" 
-                min="0"
                 {...form.register('price')} 
                 placeholder="0.00"
               />
-              {form.formState.errors.price && (
-                <p className="text-sm text-red-500">{form.formState.errors.price.message}</p>
-              )}
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Description *</label>
+            <label className="text-sm font-medium">Description (Optional)</label>
             <textarea 
               {...form.register('description')} 
               className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               placeholder="Describe the taste, aroma, and your experience..."
             />
-            {form.formState.errors.description && (
-              <p className="text-sm text-red-500">{form.formState.errors.description.message}</p>
-            )}
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Rating (0-10) *</label>
+            <label className="text-sm font-medium">Rating (Optional)</label>
             <Input 
               type="number" 
               step="0.1" 
-              min="0" 
-              max="10"
               {...form.register('rating')} 
               placeholder="5.0"
             />
-            {form.formState.errors.rating && (
-              <p className="text-sm text-red-500">{form.formState.errors.rating.message}</p>
-            )}
           </div>
 
           <div className="space-y-2">

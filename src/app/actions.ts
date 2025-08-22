@@ -8,7 +8,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, SessionData } from '@/lib/session';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 
 async function verifySession() {
   const cookieStore = await cookies();
@@ -37,7 +36,26 @@ export async function logout() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
   session.destroy();
-  redirect('/');
+  return { success: true };
+}
+
+// Helper function to sanitize Firestore data for Server Actions
+function sanitizeBeerData(beer: any): Omit<Beer, 'id'> {
+  const { id, createdAt, ...sanitizedData } = beer;
+  
+  // Convert any Firestore timestamps to ISO strings
+  const sanitized: any = {};
+  for (const [key, value] of Object.entries(sanitizedData)) {
+    if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value) {
+      // This is a Firestore timestamp, convert to ISO string
+      const timestamp = value as { seconds: number; nanoseconds: number };
+      sanitized[key] = new Date(timestamp.seconds * 1000).toISOString();
+    } else {
+      sanitized[key] = value;
+    }
+  }
+  
+  return sanitized;
 }
 
 async function getDownloadURL(path: string): Promise<string> {
@@ -104,18 +122,21 @@ export async function updateBeerAction(
 ) {
   await verifySession();
 
-  let imageUrl = updatedBeer.imageUrl;
-  const { id, ...beerData } = updatedBeer;
+  // Sanitize the beer data to remove any Firestore timestamps
+  const sanitizedBeer = sanitizeBeerData(updatedBeer);
+  
+  let imageUrl = sanitizedBeer.imageUrl;
+  const { id, ...beerData } = sanitizedBeer;
 
   if (imageArrayBuffer) {
     // Delete old image if it exists and a new one is uploaded
-    if (updatedBeer.imageUrl && !updatedBeer.imageUrl.includes('placehold.co')) {
+    if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
       try {
         const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
         if (bucket) {
           const { Storage } = await import('@google-cloud/storage');
           const storage = new Storage();
-          const imagePath = new URL(updatedBeer.imageUrl).pathname.split('/').pop()!;
+          const imagePath = new URL(sanitizedBeer.imageUrl).pathname.split('/').pop()!;
           const file = storage.bucket(bucket).file(imagePath);
           await file.delete().catch(error => {
             if (error.code !== 'storage/object-not-found') {
@@ -129,7 +150,7 @@ export async function updateBeerAction(
     }
     
     const imageBuffer = Buffer.from(imageArrayBuffer);
-    const imageName = `beers/${Date.now()}_${updatedBeer.name.replace(/\s+/g, '_')}.webp`;
+    const imageName = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.webp`;
     imageUrl = await uploadImage(imageBuffer, imageName);
   }
   
@@ -142,11 +163,14 @@ export async function updateBeerAction(
 export async function removeBeerAction(beer: Beer) {
   await verifySession();
   
-  await db.collection('beers').doc(beer.id).delete();
+  // Sanitize the beer data to remove any Firestore timestamps
+  const sanitizedBeer = sanitizeBeerData(beer);
+  
+  await db.collection('beers').doc(sanitizedBeer.id).delete();
 
-  if (beer.imageUrl && !beer.imageUrl.includes('placehold.co')) {
+  if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
     try {
-      const imagePath = new URL(beer.imageUrl).pathname.substring(1).split('/').slice(2).join('/');
+      const imagePath = new URL(sanitizedBeer.imageUrl).pathname.substring(1).split('/').slice(2).join('/');
       const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
       if (bucket) {
         const { Storage } = await import('@google-cloud/storage');

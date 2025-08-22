@@ -57,11 +57,26 @@ export default function AdminMode() {
   };
 
   const handleLogout = async () => {
-    await logout();
-    setIsAdmin(false);
-    toast({
-      title: 'Admin Mode Disabled',
-    });
+    try {
+      const result = await logout();
+      if (result.success) {
+        setIsAdmin(false);
+        setIsMenuOpen(false); // Close the dropdown menu
+        toast({
+          title: 'Admin Mode Disabled',
+          description: 'You have been logged out successfully.',
+        });
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Even if logout fails, clear local state
+      setIsAdmin(false);
+      setIsMenuOpen(false);
+      toast({
+        title: 'Admin Mode Disabled',
+        description: 'You have been logged out.',
+      });
+    }
   }
 
   if (isAdmin) {

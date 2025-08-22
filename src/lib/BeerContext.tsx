@@ -24,6 +24,24 @@ interface BeerContextType {
 const BeerContext = createContext<BeerContextType | undefined>(undefined);
 const beersCollectionRef = collection(db, "beers");
 
+// Helper function to sanitize Firestore data
+function sanitizeFirestoreData(data: any): any {
+  const sanitized: any = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value) {
+      // This is a Firestore timestamp, convert to ISO string
+      const timestamp = value as { seconds: number; nanoseconds: number };
+      sanitized[key] = new Date(timestamp.seconds * 1000).toISOString();
+    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      // Recursively sanitize nested objects
+      sanitized[key] = sanitizeFirestoreData(value);
+    } else {
+      sanitized[key] = value;
+    }
+  }
+  return sanitized;
+}
+
 export function BeerProvider({ children, initialIsAdmin = false }: { children: ReactNode, initialIsAdmin?: boolean }) {
   const [beers, setBeers] = useState<Beer[]>([]);
   const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
@@ -36,10 +54,12 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     const unsubscribe = onSnapshot(q, (snapshot) => {
         const beersData = snapshot.docs.map(doc => {
             const data = doc.data();
+            // Sanitize the data to convert Firestore timestamps
+            const sanitizedData = sanitizeFirestoreData(data);
             return { 
-                ...data, 
+                ...sanitizedData, 
                 id: doc.id,
-                date: data.date,
+                date: sanitizedData.date || data.date, // Ensure date is properly handled
             } as Beer
         });
         setBeers(beersData);
