@@ -63,13 +63,11 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   };
 
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
-    if (!isAdmin) throw new Error("Not authorized");
     const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
-    await updateBeerAction(updatedBeer, imageArray-browser);
+    await updateBeerAction(updatedBeer, imageArrayBuffer);
   };
 
   const removeBeer = async (beer: Beer) => {
-    if (!isAdmin) throw new Error("Not authorized");
     await removeBeerAction(beer);
   };
 
