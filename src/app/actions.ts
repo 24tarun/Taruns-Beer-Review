@@ -124,9 +124,9 @@ export async function updateBeerAction(
 
   // Sanitize the beer data to remove any Firestore timestamps
   const sanitizedBeer = sanitizeBeerData(updatedBeer);
-  
   let imageUrl = sanitizedBeer.imageUrl;
-  const { id, ...beerData } = sanitizedBeer;
+  const { id } = updatedBeer;
+  const beerData = sanitizedBeer;
 
   if (imageArrayBuffer) {
     // Delete old image if it exists and a new one is uploaded
@@ -166,7 +166,7 @@ export async function removeBeerAction(beer: Beer) {
   // Sanitize the beer data to remove any Firestore timestamps
   const sanitizedBeer = sanitizeBeerData(beer);
   
-  await db.collection('beers').doc(sanitizedBeer.id).delete();
+  await db.collection('beers').doc(beer.id).delete();
 
   if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
     try {

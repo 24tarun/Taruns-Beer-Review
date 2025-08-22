@@ -10,5 +10,6 @@ export const sessionOptions: SessionOptions = {
   cookieName: 'beer-review-session',
   cookieOptions: {
     secure: process.env.NODE_ENV === 'production',
+    path: '/',
   },
 };
