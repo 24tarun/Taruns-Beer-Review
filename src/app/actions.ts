@@ -40,13 +40,20 @@ export async function logout() {
 }
 
 // Helper function to sanitize Firestore data for Server Actions
-function sanitizeBeerData(beer: any): Omit<Beer, 'id'> {
-  const { id, createdAt, ...sanitizedData } = beer;
-  
+function sanitizeBeerData(beer: unknown): Omit<Beer, 'id'> {
+  const { id: _id, createdAt: _createdAt, ...sanitizedData } = beer as Record<string, unknown>;
+  void _id; // explicitly mark as used to satisfy lint
+  void _createdAt;
+
   // Convert any Firestore timestamps to ISO strings
-  const sanitized: any = {};
+  const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(sanitizedData)) {
-    if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value) {
+    if (
+      value &&
+      typeof value === 'object' &&
+      'seconds' in (value as Record<string, unknown>) &&
+      'nanoseconds' in (value as Record<string, unknown>)
+    ) {
       // This is a Firestore timestamp, convert to ISO string
       const timestamp = value as { seconds: number; nanoseconds: number };
       sanitized[key] = new Date(timestamp.seconds * 1000).toISOString();
@@ -54,8 +61,8 @@ function sanitizeBeerData(beer: any): Omit<Beer, 'id'> {
       sanitized[key] = value;
     }
   }
-  
-  return sanitized;
+
+  return sanitized as Omit<Beer, 'id'>;
 }
 
 async function getDownloadURL(path: string): Promise<string> {

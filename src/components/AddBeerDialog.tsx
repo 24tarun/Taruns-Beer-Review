@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Plus, Camera } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useBeer } from '@/lib/BeerContext';
 import { compressImage } from '@/lib/utils';
 
@@ -32,6 +32,8 @@ export function AddBeerDialog() {
   const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Track the file input so it can be cleared after submission
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<BeerFormValues>({
     resolver: zodResolver(beerFormSchema),
@@ -69,7 +71,7 @@ export function AddBeerDialog() {
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
-      const { image, ...beerData } = data;
+      const { image } = data;
       
       // Provide default values for empty fields
       const beerPayload = {
@@ -89,7 +91,22 @@ export function AddBeerDialog() {
         title: 'Beer Added!',
         description: `${beerPayload.name} has been successfully added to the collection.`,
       });
-      form.reset();
+      // Reset the entire form with fresh default values and clear any
+      // previously selected file so each submission starts clean
+      form.reset({
+        name: '',
+        brewery: '',
+        style: '',
+        location: '',
+        date: new Date().toISOString().split('T')[0],
+        price: 0,
+        description: '',
+        rating: 5,
+        image: undefined,
+      });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       setOpen(false);
     } catch (error) {
       console.error("Failed to add beer:", error);
@@ -189,14 +206,15 @@ export function AddBeerDialog() {
             />
           </div>
 
-          <div className="space-y-2">
+            <div className="space-y-2">
             <label className="text-sm font-medium">Image (Optional)</label>
             <div className="flex items-center gap-2">
-              <Input 
-                type="file" 
-                accept="image/*" 
-                className="flex-grow" 
+              <Input
+                type="file"
+                accept="image/*"
+                className="flex-grow"
                 onChange={handleFileChange}
+                ref={fileInputRef}
               />
               <Button type="button" variant="outline" size="icon" disabled>
                 <Camera className="h-4 w-4" />

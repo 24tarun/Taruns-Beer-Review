@@ -74,7 +74,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
-      const { image, ...beerData } = data;
+      const { image } = data;
       
       // Provide default values for empty fields, keeping existing values if not changed
       const updatedBeer: Beer = {

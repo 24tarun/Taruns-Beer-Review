@@ -25,16 +25,21 @@ const BeerContext = createContext<BeerContextType | undefined>(undefined);
 const beersCollectionRef = collection(db, "beers");
 
 // Helper function to sanitize Firestore data
-function sanitizeFirestoreData(data: any): any {
-  const sanitized: any = {};
+function sanitizeFirestoreData(data: Record<string, unknown>): Record<string, unknown> {
+  const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
-    if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value) {
+    if (
+      value &&
+      typeof value === 'object' &&
+      'seconds' in (value as Record<string, unknown>) &&
+      'nanoseconds' in (value as Record<string, unknown>)
+    ) {
       // This is a Firestore timestamp, convert to ISO string
       const timestamp = value as { seconds: number; nanoseconds: number };
       sanitized[key] = new Date(timestamp.seconds * 1000).toISOString();
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       // Recursively sanitize nested objects
-      sanitized[key] = sanitizeFirestoreData(value);
+      sanitized[key] = sanitizeFirestoreData(value as Record<string, unknown>);
     } else {
       sanitized[key] = value;
     }
