@@ -3,6 +3,8 @@ import { SessionOptions } from 'iron-session';
 
 export interface SessionData {
   isAdmin: boolean;
+  createdAt?: number;
+  lastActivity?: number;
 }
 
 export const sessionOptions: SessionOptions = {
@@ -10,6 +12,10 @@ export const sessionOptions: SessionOptions = {
   cookieName: 'beer-review-session',
   cookieOptions: {
     secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: 'lax',
     path: '/',
+    maxAge: 60 * 60 * 24, // 24 hours
   },
+  ttl: 60 * 60 * 24, // 24 hours
 };

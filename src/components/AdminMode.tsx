@@ -39,7 +39,13 @@ export default function AdminMode() {
     const checkSession = async () => {
       try {
         // Make a request to check if we have an active session
-        const response = await fetch('/api/check-session', { method: 'GET' });
+        const response = await fetch('/api/check-session', { 
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache'
+          }
+        });
         if (response.ok) {
           const data = await response.json();
           setIsAdmin(data.isAdmin || false);
@@ -55,22 +61,23 @@ export default function AdminMode() {
     };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden && isAdmin) {
-        // Check session when tab becomes visible and user is admin
+      // Only check session when tab becomes visible and we're not already loading
+      if (!document.hidden && !isLoading) {
         checkSession();
       }
     };
 
     const handleFocus = () => {
-      if (isAdmin) {
-        // Check session when window regains focus and user is admin
+      // Only check session when window regains focus and we're not already loading
+      if (!isLoading) {
         checkSession();
       }
     };
 
+    // Check session immediately
     checkSession();
 
-    // Set up periodic session check every 5 minutes
+    // Set up less frequent session checks (every 5 minutes) to prevent race conditions
     const interval = setInterval(checkSession, 5 * 60 * 1000);
 
     // Listen for visibility and focus changes
@@ -82,7 +89,7 @@ export default function AdminMode() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [setIsAdmin, isAdmin]);
+  }, [setIsAdmin, isLoading]);
 
   // Show loading state
   if (isLoading) {

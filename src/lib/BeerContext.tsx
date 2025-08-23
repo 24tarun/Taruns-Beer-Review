@@ -44,10 +44,69 @@ function sanitizeFirestoreData(data: any): any {
 
 export function BeerProvider({ children, initialIsAdmin = false }: { children: ReactNode, initialIsAdmin?: boolean }) {
   const [beers, setBeers] = useState<Beer[]>([]);
-  const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
+  const [isAdmin, setIsAdmin] = useState(false); // Always start as false
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+
+  // Always check session on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const response = await fetch('/api/check-session', {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache'
+          }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setIsAdmin(data.isAdmin || false);
+        } else {
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error('Session check failed:', error);
+        setIsAdmin(false);
+      }
+    };
+
+    // Check session immediately
+    checkSession();
+
+    // Set up less frequent session validation (every 2 minutes) to prevent race conditions
+    const interval = setInterval(checkSession, 2 * 60 * 1000);
+
+    // Listen for page visibility changes (new tab, tab switch, etc.)
+    const handleVisibilityChange = () => {
+      // Only check session when visibility changes and we're not in a loading state
+      if (!document.hidden) {
+        checkSession();
+      }
+    };
+
+    // Listen for window focus (returning to tab)
+    const handleFocus = () => {
+      // Only check session when focus changes
+      checkSession();
+    };
+
+    // Listen for page unload (refresh, navigation)
+    const handleBeforeUnload = () => {
+      setIsAdmin(false);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
 
   useEffect(() => {
     const q = query(beersCollectionRef, orderBy('date', 'desc'));

@@ -8,5 +8,7 @@ export interface Beer {
   description: string;
   rating: number; // out of 10
   imageUrl: string;
+  imagePath?: string;
   location: string;
+  createdAt?: any;
 }

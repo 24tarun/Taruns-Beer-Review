@@ -59,12 +59,12 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </div>
             <div className="flex items-center gap-1">
               <Euro className="w-4 h-4" />
-              <span>{beer.price.toFixed(2)}</span>
+              <span>{typeof beer.price === 'number' && !isNaN(beer.price) ? beer.price.toFixed(2) : 'N/A'}</span>
             </div>
           </div>
           <div className="font-bold text-lg md:text-xl flex items-center gap-2 text-amber-500">
             <Star className="w-5 h-5 md:w-6 md:h-6 fill-amber-500" />
-            <span>{beer.rating.toFixed(1)}</span>
+            <span>{typeof beer.rating === 'number' && !isNaN(beer.rating) ? beer.rating.toFixed(1) : 'N/A'}</span>
             <span className="text-xs md:text-sm font-normal text-muted-foreground">/ 10</span>
           </div>
         </CardFooter>

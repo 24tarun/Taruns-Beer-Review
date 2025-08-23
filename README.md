@@ -45,7 +45,7 @@ A clean, efficient beer review application built with Next.js 15, React 18, and 
    FIREBASE_SERVICE_ACCOUNT_KEY={"type":"service_account","project_id":"...","private_key_id":"...","private_key":"...","client_email":"...","client_id":"...","auth_uri":"...","token_uri":"...","auth_provider_x509_cert_url":"...","client_x509_cert_url":"..."}
 
    # Admin Authentication
-   NEXT_PUBLIC_ADMIN_PASSWORD=your-secure-admin-password
+   ADMIN_PASSWORD=your-secure-admin-password
 
    # Iron Session
    IRON_SESSION_PASSWORD=your-secure-session-password
@@ -131,6 +131,10 @@ src/
 - **Session Management**: Iron Session for admin authentication
 - **Input Validation**: Zod schema validation
 - **Firebase Rules**: Proper security rules required
+- **Automatic Logout**: Session expires on refresh, new tab, or navigation
+- **Cache Prevention**: No caching of sensitive session data
+- **Periodic Validation**: Session checked every 30 seconds
+- **Secure Cookies**: HTTP-only cookies with proper security flags
 
 ## 📱 Responsive Design
 
@@ -141,9 +145,30 @@ src/
 
 ## 🚀 Deployment
 
+### Production Security Checklist ✅
+
+Before deploying to production, ensure:
+
+- [ ] **Environment Variables Set Correctly:**
+  - `ADMIN_PASSWORD` (NOT `NEXT_PUBLIC_ADMIN_PASSWORD`)
+  - `SESSION_SECRET` (strong, unique password)
+  - `FIREBASE_SERVICE_ACCOUNT_KEY` (valid service account JSON)
+  - All Firebase config variables
+
+- [ ] **Security Measures:**
+  - Admin password is strong and unique
+  - Session secret is cryptographically secure
+  - Firebase security rules are properly configured
+  - HTTPS is enabled in production
+
+- [ ] **Build & Deploy:**
+  - Run `npm run build` to create production build
+  - Test production build locally with `npm run start`
+  - Deploy to your chosen platform
+
 ### Vercel (Recommended)
 1. Connect your GitHub repository
-2. Set environment variables
+2. Set environment variables in Vercel dashboard
 3. Deploy automatically
 
 ### Other Platforms

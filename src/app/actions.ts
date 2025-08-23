@@ -19,12 +19,17 @@ async function verifySession() {
 
 export async function login(formData: FormData) {
   const password = formData.get('password');
-  const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+  const adminPassword = process.env.ADMIN_PASSWORD;
   
   if (adminPassword && password === adminPassword) {
     const cookieStore = await cookies();
     const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+    
+    // Set session with timestamps
     session.isAdmin = true;
+    session.createdAt = Date.now();
+    session.lastActivity = Date.now();
+    
     await session.save();
     return { success: true };
   }
@@ -35,6 +40,13 @@ export async function login(formData: FormData) {
 export async function logout() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+  
+  // Clear all session data
+  session.isAdmin = false;
+  session.createdAt = undefined;
+  session.lastActivity = undefined;
+  
+  // Destroy the session completely
   session.destroy();
   return { success: true };
 }
@@ -115,7 +127,7 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
 }
 
 export async function addBeerAction(
-  beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number },
+  beerData: Omit<Beer, 'id' | 'imageUrl' | 'imagePath' | 'rating' | 'price'> & { rating: number; price: number },
   imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
@@ -124,35 +136,31 @@ export async function addBeerAction(
   if (typeof beerData.rating !== 'number' || beerData.rating < 0 || beerData.rating > 10) {
     throw new Error('Rating must be a number between 0 and 10.');
   }
-  
+
   let imageUrl: string;
+  let imagePath: string | undefined;
 
   if (imageArrayBuffer) {
     try {
       const imageBuffer = Buffer.from(imageArrayBuffer);
-      const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
-      console.log('Uploading image:', imageName, 'Size:', imageBuffer.length, 'bytes');
-      imageUrl = await uploadImage(imageBuffer, imageName);
-      console.log('Image uploaded successfully:', imageUrl);
+      imagePath = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
+      imageUrl = await uploadImage(imageBuffer, imagePath);
     } catch (error) {
-      console.error('Failed to upload image:', error);
       throw new Error(`Image upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   } else {
     imageUrl = 'https://placehold.co/600x450.png';
-    console.log('No image provided, using placeholder');
+    imagePath = undefined;
   }
 
-  await db.collection('beers').add({
+  // Explicitly type the beer object as Partial<Beer> to allow imagePath
+  const beerToAdd = {
     ...beerData,
     imageUrl,
+    imagePath,
     createdAt: FieldValue.serverTimestamp(),
-  });
-  
-  console.log('Beer added successfully with image:', imageUrl);
-  
-  // Remove revalidatePath to prevent issues with subsequent submissions
-  // The BeerContext will automatically update via Firestore listener
+  } as any;
+  await db.collection('beers').add(beerToAdd);
 }
 
 export async function updateBeerAction(
@@ -166,92 +174,53 @@ export async function updateBeerAction(
     throw new Error('Rating must be a number between 0 and 10.');
   }
 
-  // Sanitize the beer data to remove any Firestore timestamps
-  const sanitizedBeer = sanitizeBeerData(updatedBeer);
+  const sanitizedBeer = sanitizeBeerData(updatedBeer) as Beer;
   let imageUrl = sanitizedBeer.imageUrl;
+  let imagePath = sanitizedBeer.imagePath;
   const { id } = updatedBeer;
   const beerData = sanitizedBeer;
 
   if (imageArrayBuffer) {
     // Delete old image if it exists and a new one is uploaded
-    if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
+    if (sanitizedBeer.imagePath) {
       try {
         const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
         if (bucket) {
           const bucketRef = storage.bucket(bucket);
-          // Extract the path from the signed URL more robustly
-          let imagePath: string;
-          try {
-            const url = new URL(sanitizedBeer.imageUrl);
-            // Remove the leading slash and get the path after the bucket
-            imagePath = url.pathname.substring(1);
-          } catch {
-            // Fallback: try to extract from the URL string directly
-            const match = sanitizedBeer.imageUrl.match(/\/o\/([^?]+)/);
-            imagePath = match ? decodeURIComponent(match[1]) : '';
-          }
-          
-          if (imagePath) {
-            const file = bucketRef.file(imagePath);
-            await file.delete().catch(error => {
-              if (error.code !== 'storage/object-not-found') {
-                console.error("Could not delete old image:", error);
-              }
-            });
-          }
+          await bucketRef.file(sanitizedBeer.imagePath).delete().catch(error => {
+            if (error.code !== 'storage/object-not-found') {
+              console.error('Could not delete old image:', error);
+            }
+          });
         }
       } catch (error: unknown) {
-        console.error("Error deleting old image:", error);
-        // Don't throw here, continue with the update
+        console.error('Error deleting old image:', error);
       }
     }
-    
     const imageBuffer = Buffer.from(imageArrayBuffer);
-    const imageName = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.webp`;
-    imageUrl = await uploadImage(imageBuffer, imageName);
+    imagePath = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.webp`;
+    imageUrl = await uploadImage(imageBuffer, imagePath);
   }
-  
-  await db.collection('beers').doc(id).update({ ...beerData, imageUrl });
 
-  // Remove revalidatePath to prevent issues with subsequent submissions
-  // The BeerContext will automatically update via Firestore listener
+  await db.collection('beers').doc(id).update({ ...beerData, imageUrl, imagePath });
 }
 
 export async function removeBeerAction(beer: Beer) {
   await verifySession();
-  
-  // Sanitize the beer data to remove any Firestore timestamps
-  const sanitizedBeer = sanitizeBeerData(beer);
-  
+
+  const sanitizedBeer = sanitizeBeerData(beer) as Beer;
+
   await db.collection('beers').doc(beer.id).delete();
 
-  if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
+  if (sanitizedBeer.imagePath) {
     try {
       const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
       if (bucket) {
         const bucketRef = storage.bucket(bucket);
-        
-        // Extract the path from the signed URL more robustly
-        let imagePath: string;
-        try {
-          const url = new URL(sanitizedBeer.imageUrl);
-          // Remove the leading slash and get the path after the bucket
-          imagePath = url.pathname.substring(1);
-        } catch {
-          // Fallback: try to extract from the URL string directly
-          const match = sanitizedBeer.imageUrl.match(/\/o\/([^?]+)/);
-          imagePath = match ? decodeURIComponent(match[1]) : '';
-        }
-        
-        if (imagePath) {
-          await bucketRef.file(imagePath).delete();
-        }
+        await bucketRef.file(sanitizedBeer.imagePath).delete();
       }
     } catch (error: unknown) {
-      console.error("Failed to delete image, it may not exist:", error);
+      console.error('Failed to delete image, it may not exist:', error);
     }
   }
-  
-  // Remove revalidatePath to prevent issues with subsequent submissions
-  // The BeerContext will automatically update via Firestore listener
 }
