@@ -12,17 +12,31 @@ export async function compressImage(file: File, maxSizeMB: number = 4): Promise<
   if (file.size <= maxSizeBytes) {
     return file;
   }
-  return new Promise((resolve) => {
+  
+  return new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+      reject(new Error('Could not get canvas context'));
+      return;
+    }
+    
     const img = new Image();
+    
+    img.onerror = () => {
+      reject(new Error('Failed to load image'));
+    };
+    
     img.onload = () => {
       let { width, height } = img;
       let quality = 0.92; // Start with high quality
+      
       const reduceSize = () => {
         canvas.width = width;
         canvas.height = height;
         ctx.drawImage(img, 0, 0, width, height);
+        
         canvas.toBlob((blob) => {
           if (blob) {
             if (blob.size <= maxSizeBytes || quality <= 0.1) {
@@ -42,11 +56,15 @@ export async function compressImage(file: File, maxSizeMB: number = 4): Promise<
               }
               reduceSize();
             }
+          } else {
+            reject(new Error('Failed to compress image'));
           }
         }, file.type, quality);
       };
+      
       reduceSize();
     };
+    
     img.src = URL.createObjectURL(file);
   });
 }

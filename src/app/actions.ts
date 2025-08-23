@@ -2,7 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { db } from '@/lib/firebase-admin';
+import { db, storage } from '@/lib/firebase-admin';
 import { Beer } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getIronSession } from 'iron-session';
@@ -61,34 +61,57 @@ function sanitizeBeerData(beer: any): Omit<Beer, 'id'> {
 async function getDownloadURL(path: string): Promise<string> {
   const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!bucket) {
-    throw new Error("Storage bucket not configured");
+    throw new Error("Storage bucket not configured. Please check NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET environment variable.");
   }
-  const { Storage } = await import('@google-cloud/storage');
-  const storage = new Storage();
-  const file = storage.bucket(bucket).file(path);
-  const [url] = await file.getSignedUrl({
-    action: 'read',
-    expires: '01-01-2500', 
-  });
-  return url;
+  
+  // Check if Firebase Admin is properly initialized
+  if (!storage) {
+    throw new Error('Firebase Admin Storage not initialized. Please check your Firebase configuration.');
+  }
+  
+  try {
+    // Use Firebase Admin Storage to get a signed URL
+    const bucketRef = storage.bucket(bucket);
+    const file = bucketRef.file(path);
+    
+    const [url] = await file.getSignedUrl({
+      action: 'read',
+      expires: '01-01-2500', 
+    });
+    return url;
+  } catch (error) {
+    console.error('Error getting download URL:', error);
+    throw new Error(`Failed to get download URL: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 }
 
 async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<string> {
   const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!bucket) {
-    throw new Error('Storage bucket not configured');
+    throw new Error('Storage bucket not configured. Please check NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET environment variable.');
   }
-  const { Storage } = await import('@google-cloud/storage');
-  const storage = new Storage();
-  const file = storage.bucket(bucket).file(fileName);
   
-  await file.save(imageBuffer, {
-    metadata: {
-      contentType: 'image/webp',
-    },
-  });
+  // Check if Firebase Admin is properly initialized
+  if (!storage) {
+    throw new Error('Firebase Admin Storage not initialized. Please check your Firebase configuration.');
+  }
   
-  return getDownloadURL(fileName);
+  try {
+    // Use Firebase Admin Storage
+    const bucketRef = storage.bucket(bucket);
+    const file = bucketRef.file(fileName);
+    
+    await file.save(imageBuffer, {
+      metadata: {
+        contentType: 'image/webp',
+      },
+    });
+    
+    return getDownloadURL(fileName);
+  } catch (error) {
+    console.error('Error uploading image:', error);
+    throw new Error(`Failed to upload image: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 }
 
 export async function addBeerAction(
@@ -96,15 +119,28 @@ export async function addBeerAction(
   imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
+
+  // Enforce rating bounds
+  if (typeof beerData.rating !== 'number' || beerData.rating < 0 || beerData.rating > 10) {
+    throw new Error('Rating must be a number between 0 and 10.');
+  }
   
   let imageUrl: string;
 
   if (imageArrayBuffer) {
-    const imageBuffer = Buffer.from(imageArrayBuffer);
-    const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
-    imageUrl = await uploadImage(imageBuffer, imageName);
+    try {
+      const imageBuffer = Buffer.from(imageArrayBuffer);
+      const imageName = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
+      console.log('Uploading image:', imageName, 'Size:', imageBuffer.length, 'bytes');
+      imageUrl = await uploadImage(imageBuffer, imageName);
+      console.log('Image uploaded successfully:', imageUrl);
+    } catch (error) {
+      console.error('Failed to upload image:', error);
+      throw new Error(`Image upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   } else {
     imageUrl = 'https://placehold.co/600x450.png';
+    console.log('No image provided, using placeholder');
   }
 
   await db.collection('beers').add({
@@ -113,7 +149,10 @@ export async function addBeerAction(
     createdAt: FieldValue.serverTimestamp(),
   });
   
-  revalidatePath('/');
+  console.log('Beer added successfully with image:', imageUrl);
+  
+  // Remove revalidatePath to prevent issues with subsequent submissions
+  // The BeerContext will automatically update via Firestore listener
 }
 
 export async function updateBeerAction(
@@ -121,6 +160,11 @@ export async function updateBeerAction(
   imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
+
+  // Enforce rating bounds
+  if (typeof updatedBeer.rating !== 'number' || updatedBeer.rating < 0 || updatedBeer.rating > 10) {
+    throw new Error('Rating must be a number between 0 and 10.');
+  }
 
   // Sanitize the beer data to remove any Firestore timestamps
   const sanitizedBeer = sanitizeBeerData(updatedBeer);
@@ -134,18 +178,31 @@ export async function updateBeerAction(
       try {
         const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
         if (bucket) {
-          const { Storage } = await import('@google-cloud/storage');
-          const storage = new Storage();
-          const imagePath = new URL(sanitizedBeer.imageUrl).pathname.split('/').pop()!;
-          const file = storage.bucket(bucket).file(imagePath);
-          await file.delete().catch(error => {
-            if (error.code !== 'storage/object-not-found') {
-              console.error("Could not delete old image:", error);
-            }
-          });
+          const bucketRef = storage.bucket(bucket);
+          // Extract the path from the signed URL more robustly
+          let imagePath: string;
+          try {
+            const url = new URL(sanitizedBeer.imageUrl);
+            // Remove the leading slash and get the path after the bucket
+            imagePath = url.pathname.substring(1);
+          } catch {
+            // Fallback: try to extract from the URL string directly
+            const match = sanitizedBeer.imageUrl.match(/\/o\/([^?]+)/);
+            imagePath = match ? decodeURIComponent(match[1]) : '';
+          }
+          
+          if (imagePath) {
+            const file = bucketRef.file(imagePath);
+            await file.delete().catch(error => {
+              if (error.code !== 'storage/object-not-found') {
+                console.error("Could not delete old image:", error);
+              }
+            });
+          }
         }
       } catch (error: unknown) {
         console.error("Error deleting old image:", error);
+        // Don't throw here, continue with the update
       }
     }
     
@@ -156,8 +213,8 @@ export async function updateBeerAction(
   
   await db.collection('beers').doc(id).update({ ...beerData, imageUrl });
 
-  revalidatePath('/');
-  revalidatePath(`/beer/${id}`);
+  // Remove revalidatePath to prevent issues with subsequent submissions
+  // The BeerContext will automatically update via Firestore listener
 }
 
 export async function removeBeerAction(beer: Beer) {
@@ -170,17 +227,31 @@ export async function removeBeerAction(beer: Beer) {
 
   if (sanitizedBeer.imageUrl && !sanitizedBeer.imageUrl.includes('placehold.co')) {
     try {
-      const imagePath = new URL(sanitizedBeer.imageUrl).pathname.substring(1).split('/').slice(2).join('/');
       const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
       if (bucket) {
-        const { Storage } = await import('@google-cloud/storage');
-        const storage = new Storage();
-        await storage.bucket(bucket).file(imagePath).delete();
+        const bucketRef = storage.bucket(bucket);
+        
+        // Extract the path from the signed URL more robustly
+        let imagePath: string;
+        try {
+          const url = new URL(sanitizedBeer.imageUrl);
+          // Remove the leading slash and get the path after the bucket
+          imagePath = url.pathname.substring(1);
+        } catch {
+          // Fallback: try to extract from the URL string directly
+          const match = sanitizedBeer.imageUrl.match(/\/o\/([^?]+)/);
+          imagePath = match ? decodeURIComponent(match[1]) : '';
+        }
+        
+        if (imagePath) {
+          await bucketRef.file(imagePath).delete();
+        }
       }
     } catch (error: unknown) {
       console.error("Failed to delete image, it may not exist:", error);
     }
   }
   
-  revalidatePath('/');
+  // Remove revalidatePath to prevent issues with subsequent submissions
+  // The BeerContext will automatically update via Firestore listener
 }

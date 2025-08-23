@@ -78,8 +78,13 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   }, [toast]);
 
   const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile?: File) => {
-    const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
-    await addBeerAction(beerData, imageArrayBuffer);
+    try {
+      const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
+      await addBeerAction(beerData, imageArrayBuffer);
+    } catch (error) {
+      console.error('Error in addBeer:', error);
+      throw error; // Re-throw to let the component handle it
+    }
   };
 
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {

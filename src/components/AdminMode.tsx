@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -32,26 +32,116 @@ export default function AdminMode() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Check session status on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        // Make a request to check if we have an active session
+        const response = await fetch('/api/check-session', { method: 'GET' });
+        if (response.ok) {
+          const data = await response.json();
+          setIsAdmin(data.isAdmin || false);
+        } else {
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+        setIsAdmin(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isAdmin) {
+        // Check session when tab becomes visible and user is admin
+        checkSession();
+      }
+    };
+
+    const handleFocus = () => {
+      if (isAdmin) {
+        // Check session when window regains focus and user is admin
+        checkSession();
+      }
+    };
+
+    checkSession();
+
+    // Set up periodic session check every 5 minutes
+    const interval = setInterval(checkSession, 5 * 60 * 1000);
+
+    // Listen for visibility and focus changes
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [setIsAdmin, isAdmin]);
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <Button variant="ghost" size="icon" disabled>
+        <Lock className="h-4 w-4" />
+        <span className="sr-only">Loading...</span>
+      </Button>
+    );
+  }
 
   const handleLogin = async () => {
-    const formData = new FormData();
-    formData.append('password', password);
-
-    const result = await login(formData);
-
-    if (result.success) {
-      setIsAdmin(true);
-      setIsDialogOpen(false);
-      setPassword('');
-      toast({
-        title: 'Admin Mode Enabled',
-        description: 'You can now add, edit, and delete beers.',
-      });
-    } else {
+    if (!password.trim()) {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: result.error || 'Please try again.',
+        description: 'Please enter a password.',
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('password', password);
+
+    try {
+      const result = await login(formData);
+
+      if (result.success) {
+        // Verify the session was actually created
+        const sessionCheck = await fetch('/api/check-session', { method: 'GET' });
+        if (sessionCheck.ok) {
+          const sessionData = await sessionCheck.json();
+          if (sessionData.isAdmin) {
+            setIsAdmin(true);
+            setIsDialogOpen(false);
+            setPassword('');
+            toast({
+              title: 'Admin Mode Enabled',
+              description: 'You can now add, edit, and delete beers.',
+            });
+          } else {
+            throw new Error('Session not properly set');
+          }
+        } else {
+          throw new Error('Failed to verify session');
+        }
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Login Failed',
+          description: result.error || 'Please try again.',
+        });
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: 'An error occurred during login. Please try again.',
       });
     }
   };
@@ -60,12 +150,25 @@ export default function AdminMode() {
     try {
       const result = await logout();
       if (result.success) {
-        setIsAdmin(false);
-        setIsMenuOpen(false); // Close the dropdown menu
-        toast({
-          title: 'Admin Mode Disabled',
-          description: 'You have been logged out successfully.',
-        });
+        // Verify the session was actually cleared
+        const sessionCheck = await fetch('/api/check-session', { method: 'GET' });
+        if (sessionCheck.ok) {
+          const sessionData = await sessionCheck.json();
+          if (!sessionData.isAdmin) {
+            setIsAdmin(false);
+            setIsMenuOpen(false);
+            toast({
+              title: 'Admin Mode Disabled',
+              description: 'You have been logged out successfully.',
+            });
+          } else {
+            throw new Error('Session not properly cleared');
+          }
+        } else {
+          throw new Error('Failed to verify session');
+        }
+      } else {
+        throw new Error('Logout failed');
       }
     } catch (error) {
       console.error('Logout error:', error);
