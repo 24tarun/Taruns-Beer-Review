@@ -119,6 +119,11 @@ export async function addBeerAction(
   imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
+
+  // Enforce rating bounds
+  if (typeof beerData.rating !== 'number' || beerData.rating < 0 || beerData.rating > 10) {
+    throw new Error('Rating must be a number between 0 and 10.');
+  }
   
   let imageUrl: string;
 
@@ -155,6 +160,11 @@ export async function updateBeerAction(
   imageArrayBuffer?: ArrayBuffer
 ) {
   await verifySession();
+
+  // Enforce rating bounds
+  if (typeof updatedBeer.rating !== 'number' || updatedBeer.rating < 0 || updatedBeer.rating > 10) {
+    throw new Error('Rating must be a number between 0 and 10.');
+  }
 
   // Sanitize the beer data to remove any Firestore timestamps
   const sanitizedBeer = sanitizeBeerData(updatedBeer);

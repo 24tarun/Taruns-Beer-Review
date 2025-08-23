@@ -218,50 +218,45 @@ export function AddBeerDialog() {
       <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Beer</DialogTitle>
-          <DialogDescription>Fill out any details you want. All fields are optional!</DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Beer Name (Optional)</label>
+            <label className="text-sm font-medium">Beer Name</label>
             <Input 
               {...form.register('name')} 
-              placeholder="Enter beer name"
               disabled={isSubmitting}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Brewery (Optional)</label>
+              <label className="text-sm font-medium">Brewery</label>
               <Input 
                 {...form.register('brewery')} 
-                placeholder="Enter brewery name"
                 disabled={isSubmitting}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Style (Optional)</label>
+              <label className="text-sm font-medium">Style</label>
               <Input 
                 {...form.register('style')} 
-                placeholder="e.g., IPA, Stout"
                 disabled={isSubmitting}
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Location (Optional)</label>
+            <label className="text-sm font-medium">Location</label>
             <Input 
               {...form.register('location')} 
-              placeholder="Where did you try this beer?"
               disabled={isSubmitting}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tasting Date (Optional)</label>
+              <label className="text-sm font-medium">Tasting Date</label>
               <Input 
                 type="date" 
                 {...form.register('date')} 
@@ -269,40 +264,39 @@ export function AddBeerDialog() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Price (Optional)</label>
+              <label className="text-sm font-medium">Price</label>
               <Input 
                 type="number" 
                 step="0.01" 
                 {...form.register('price')} 
-                placeholder="0.00"
                 disabled={isSubmitting}
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Description (Optional)</label>
+            <label className="text-sm font-medium">Description</label>
             <textarea 
               {...form.register('description')} 
               className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="Describe the taste, aroma, and your experience..."
               disabled={isSubmitting}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Rating (Optional)</label>
+            <label className="text-sm font-medium">Rating</label>
             <Input 
               type="number" 
               step="0.1" 
+              min={0}
+              max={10}
               {...form.register('rating')} 
-              placeholder="5.0"
               disabled={isSubmitting}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Image (Optional)</label>
+            <label className="text-sm font-medium">Image</label>
             <div className="flex items-center gap-2">
               <Input 
                 type="file" 
@@ -316,9 +310,6 @@ export function AddBeerDialog() {
                 <Camera className="h-4 w-4" />
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Upload a photo of the beer. Camera feature coming soon!
-            </p>
           </div>
 
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
