@@ -8,9 +8,6 @@ import { Alegreya } from 'next/font/google';
 import AdminMode from '@/components/AdminMode';
 import { BeerProvider } from '@/lib/BeerContext';
 import { Search } from '@/components/Search';
-import { getIronSession } from 'iron-session';
-import { cookies } from 'next/headers';
-import { SessionData, sessionOptions } from '@/lib/session';
 
 const alegreya = Alegreya({
   subsets: ['latin'],
@@ -27,17 +24,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
-  const isAdmin = session.isAdmin || false;
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#FFBF00" />
       </head>
       <body className={cn('min-h-screen bg-background font-sans antialiased', alegreya.variable)}>
-        <BeerProvider initialIsAdmin={isAdmin}>
+        <BeerProvider initialIsAdmin={false}>
           <div className="relative flex min-h-screen flex-col">
             <Header>
               <Search />

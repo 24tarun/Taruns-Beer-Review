@@ -25,21 +25,16 @@ const BeerContext = createContext<BeerContextType | undefined>(undefined);
 const beersCollectionRef = collection(db, "beers");
 
 // Helper function to sanitize Firestore data
-function sanitizeFirestoreData(data: Record<string, unknown>): Record<string, unknown> {
-  const sanitized: Record<string, unknown> = {};
+function sanitizeFirestoreData(data: any): any {
+  const sanitized: any = {};
   for (const [key, value] of Object.entries(data)) {
-    if (
-      value &&
-      typeof value === 'object' &&
-      'seconds' in (value as Record<string, unknown>) &&
-      'nanoseconds' in (value as Record<string, unknown>)
-    ) {
+    if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value) {
       // This is a Firestore timestamp, convert to ISO string
       const timestamp = value as { seconds: number; nanoseconds: number };
       sanitized[key] = new Date(timestamp.seconds * 1000).toISOString();
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       // Recursively sanitize nested objects
-      sanitized[key] = sanitizeFirestoreData(value as Record<string, unknown>);
+      sanitized[key] = sanitizeFirestoreData(value);
     } else {
       sanitized[key] = value;
     }
@@ -83,8 +78,13 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   }, [toast]);
 
   const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile?: File) => {
-    const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
-    await addBeerAction(beerData, imageArrayBuffer);
+    try {
+      const imageArrayBuffer = imageFile ? await imageFile.arrayBuffer() : undefined;
+      await addBeerAction(beerData, imageArrayBuffer);
+    } catch (error) {
+      console.error('Error in addBeer:', error);
+      throw error; // Re-throw to let the component handle it
+    }
   };
 
   const updateBeer = async (updatedBeer: Beer, imageFile?: File) => {
