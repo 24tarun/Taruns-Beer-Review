@@ -4,47 +4,47 @@
 
 @layer base {
   :root {
-    --background: 19 29% 28%; /* Light Beige19, 29, 28 */
-    --foreground: 24 10% 10%;
-    --card: 48 100% 95%;
-    --card-foreground: 24 10% 10%;
-    --popover: 48 100% 95%;
-    --popover-foreground: 24 10% 10%;
+    --background: 0 90% 15%; /* Oxblood #4A0404 */
+    --foreground: 0 0% 100%; /* White text */
+    --card: 0 90% 15%; /* Oxblood */
+    --card-foreground: 0 0% 100%; /* White text */
+    --popover: 0 90% 15%; /* Oxblood */
+    --popover-foreground: 0 0% 100%; /* White text */
     --primary: 45 100% 50%; /* Amber */
-    --primary-foreground: 24 10% 10%;
-    --secondary: 40 25% 85%;
-    --secondary-foreground: 20 14.3% 4.1%;
-    --muted: 40 25% 85%;
-    --muted-foreground: 20 24% 40%;
+    --primary-foreground: 0 0% 100%; /* White text */
+    --secondary: 0 85% 20%; /* Slightly lighter oxblood */
+    --secondary-foreground: 0 0% 100%; /* White text */
+    --muted: 0 85% 20%; /* Slightly lighter oxblood */
+    --muted-foreground: 0 0% 90%; /* Light gray for muted text */
     --accent: 18 80% 58%; /* Burnt Orange */
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 0 0% 100%; /* White text */
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 45 30% 80%;
-    --input: 45 30% 80%;
+    --destructive-foreground: 0 0% 100%; /* White text */
+    --border: 0 85% 25%; /* Border color */
+    --input: 0 85% 20%; /* Input background */
     --ring: 45 100% 50%;
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 19 29% 28%; /* #5C4033 */
-    --foreground: 35 30% 90%; /* Light Sand */
-    --card: 19 29% 28%;
-    --card-foreground: 35 30% 90%;
-    --popover: 19 29% 22%;
-    --popover-foreground: 35 30% 90%;
+    --background: 0 90% 15%; /* Oxblood #4A0404 */
+    --foreground: 0 0% 100%; /* White text */
+    --card: 0 90% 15%; /* Oxblood */
+    --card-foreground: 0 0% 100%; /* White text */
+    --popover: 0 90% 15%; /* Oxblood */
+    --popover-foreground: 0 0% 100%; /* White text */
     --primary: 30 40% 40%; /* Rich Earthy Brown */
-    --primary-foreground: 35 30% 95%;
-    --secondary: 19 29% 32%;
-    --secondary-foreground: 35 30% 90%;
-    --muted: 19 29% 32%;
-    --muted-foreground: 35 20% 70%;
-    --accent: 19 29% 38%;
-    --accent-foreground: 35 30% 90%;
+    --primary-foreground: 0 0% 100%; /* White text */
+    --secondary: 0 85% 20%; /* Slightly lighter oxblood */
+    --secondary-foreground: 0 0% 100%; /* White text */
+    --muted: 0 85% 20%; /* Slightly lighter oxblood */
+    --muted-foreground: 0 0% 90%; /* Light gray for muted text */
+    --accent: 0 85% 25%; /* Accent color */
+    --accent-foreground: 0 0% 100%; /* White text */
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 19 29% 35%;
-    --input: 19 29% 35%;
+    --destructive-foreground: 0 0% 100%; /* White text */
+    --border: 0 85% 25%; /* Border color */
+    --input: 0 85% 20%; /* Input background */
     --ring: 30 40% 40%;
   }
 }
