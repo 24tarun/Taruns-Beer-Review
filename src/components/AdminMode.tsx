@@ -8,6 +8,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
+  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -222,6 +223,9 @@ export default function AdminMode() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Admin Access</AlertDialogTitle>
+          <AlertDialogDescription>
+            Enter your admin password to access beer management features.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <form action={handleLogin}>
           <Input

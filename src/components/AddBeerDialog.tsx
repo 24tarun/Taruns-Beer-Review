@@ -218,6 +218,9 @@ export function AddBeerDialog() {
       <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Beer</DialogTitle>
+          <DialogDescription>
+            Fill in the details below to add a new beer to your collection.
+          </DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleFormSubmit} className="space-y-4">

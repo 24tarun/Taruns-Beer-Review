@@ -13,7 +13,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
   const formattedDate = new Date(beer.date).toLocaleDateString();
 
   return (
-    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-transparent hover:border-primary/50 relative group flex flex-col w-full">
+    <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-amber-500/50 hover:border-amber-500 hover:shadow-amber-500/20 relative group flex flex-col w-full">
       {isAdmin && (
         <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <BeerActions beer={beer} />
@@ -21,15 +21,16 @@ export function BeerCard({ beer }: { beer: Beer }) {
       )}
       
       <div className="relative">
-        <div className="aspect-[4/3] w-full relative">
+        <div className="aspect-[4/3] w-full relative bg-background">
           <Image
             src={beer.imageUrl}
             alt={`Image of ${beer.name}`}
             fill
-            className="object-cover"
+            className="object-contain"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
         </div>
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
       </div>
       
       <div className="flex flex-col justify-between p-4 md:p-6 flex-grow">

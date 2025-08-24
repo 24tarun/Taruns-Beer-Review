@@ -18,6 +18,8 @@ interface BeerContextType {
   setIsAdmin: (isAdmin: boolean) => void;
   searchTerm: string;
   setSearchTerm: (term: string) => void;
+  sortBy: { value: string; direction: 'asc' | 'desc' };
+  setSortBy: (sortBy: { value: string; direction: 'asc' | 'desc' }) => void;
   loading: boolean;
 }
 
@@ -46,6 +48,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const [beers, setBeers] = useState<Beer[]>([]);
   const [isAdmin, setIsAdmin] = useState(false); // Always start as false
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState({ value: 'createdAt', direction: 'desc' as const });
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -156,7 +159,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   };
 
   return (
-    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, searchTerm, setSearchTerm, loading }}>
+    <BeerContext.Provider value={{ beers, setBeers, addBeer, updateBeer, removeBeer, isAdmin, setIsAdmin, searchTerm, setSearchTerm, sortBy, setSortBy, loading }}>
       {children}
     </BeerContext.Provider>
   );

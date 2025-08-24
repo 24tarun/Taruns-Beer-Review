@@ -138,7 +138,7 @@ export async function addBeerAction(
   }
 
   let imageUrl: string;
-  let imagePath: string | undefined;
+  let imagePath: string | null = null;
 
   if (imageArrayBuffer) {
     try {
@@ -150,16 +150,20 @@ export async function addBeerAction(
     }
   } else {
     imageUrl = 'https://placehold.co/600x450.png';
-    imagePath = undefined;
+    imagePath = null;
   }
 
-  // Explicitly type the beer object as Partial<Beer> to allow imagePath
-  const beerToAdd = {
+  // Create beer object without undefined values
+  const beerToAdd: any = {
     ...beerData,
     imageUrl,
-    imagePath,
     createdAt: FieldValue.serverTimestamp(),
-  } as any;
+  };
+  
+  // Only add imagePath if it's not null
+  if (imagePath !== null) {
+    beerToAdd.imagePath = imagePath;
+  }
   await db.collection('beers').add(beerToAdd);
 }
 
@@ -176,7 +180,7 @@ export async function updateBeerAction(
 
   const sanitizedBeer = sanitizeBeerData(updatedBeer) as Beer;
   let imageUrl = sanitizedBeer.imageUrl;
-  let imagePath = sanitizedBeer.imagePath;
+  let imagePath: string | null = sanitizedBeer.imagePath || null;
   const { id } = updatedBeer;
   const beerData = sanitizedBeer;
 
@@ -202,7 +206,15 @@ export async function updateBeerAction(
     imageUrl = await uploadImage(imageBuffer, imagePath);
   }
 
-  await db.collection('beers').doc(id).update({ ...beerData, imageUrl, imagePath });
+  // Create update object without undefined values
+  const updateData: any = { ...beerData, imageUrl };
+  
+  // Only add imagePath if it's not null
+  if (imagePath !== null) {
+    updateData.imagePath = imagePath;
+  }
+
+  await db.collection('beers').doc(id).update(updateData);
 }
 
 export async function removeBeerAction(beer: Beer) {

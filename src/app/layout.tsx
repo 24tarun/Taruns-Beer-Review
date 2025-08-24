@@ -8,6 +8,7 @@ import { Alegreya } from 'next/font/google';
 import AdminMode from '@/components/AdminMode';
 import { BeerProvider } from '@/lib/BeerContext';
 import { Search } from '@/components/Search';
+import { Sort } from '@/components/Sort';
 
 const alegreya = Alegreya({
   subsets: ['latin'],
@@ -34,6 +35,7 @@ export default async function RootLayout({
           <div className="relative flex min-h-screen flex-col">
             <Header>
               <Search />
+              <Sort />
               <AdminMode />
             </Header>
             <main className="flex-1">{children}</main>
