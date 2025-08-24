@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, SessionData } from '@/lib/session';
+import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
 import { cookies } from 'next/headers';
 
 export async function GET(request: NextRequest) {
@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     console.log('Session check - Raw session:', {
       exists: !!session,
       isAdmin: session?.isAdmin,
+      sessionId: session?.sessionId,
       createdAt: session?.createdAt,
       lastActivity: session?.lastActivity,
       timestamp: new Date().toISOString()
@@ -19,17 +20,22 @@ export async function GET(request: NextRequest) {
     
     // Strict validation: session must exist, be admin, and have valid timestamps
     const now = Date.now();
-    const sessionTimeout = 24 * 60 * 60 * 1000; // 24 hours timeout (more reasonable)
+    const sessionTimeout = 2 * 60 * 1000; // 2 minutes timeout (120 seconds)
     
+    // Check if session is valid and is the active global session
     const isValidSession = session && 
                           session.isAdmin === true && 
                           typeof session.isAdmin === 'boolean' &&
                           session.createdAt &&
                           session.lastActivity &&
-                          (now - session.lastActivity) < sessionTimeout;
+                          session.sessionId &&
+                          (now - session.lastActivity) < sessionTimeout &&
+                          globalSessionRegistry.isActiveSession(session.sessionId);
     
     console.log('Session validation result:', {
       isValidSession,
+      sessionId: session?.sessionId,
+      isActiveGlobalSession: session?.sessionId ? globalSessionRegistry.isActiveSession(session.sessionId) : false,
       timeSinceLastActivity: session?.lastActivity ? now - session.lastActivity : 'N/A',
       sessionTimeout
     });
@@ -37,6 +43,10 @@ export async function GET(request: NextRequest) {
     // If session is invalid or expired, destroy it
     if (session && !isValidSession) {
       try {
+        // Release global session lock if this was the active session
+        if (session.sessionId) {
+          globalSessionRegistry.releaseSession(session.sessionId);
+        }
         session.destroy();
         console.log('Session destroyed due to invalidation');
       } catch (destroyError) {
@@ -54,6 +64,9 @@ export async function GET(request: NextRequest) {
         console.error('Error updating session activity:', saveError);
         // If we can't save, the session might be corrupted, so destroy it
         try {
+          if (session.sessionId) {
+            globalSessionRegistry.releaseSession(session.sessionId);
+          }
           session.destroy();
           console.log('Corrupted session destroyed');
         } catch (destroyError) {

@@ -64,7 +64,17 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
         });
         if (response.ok) {
           const data = await response.json();
+          const wasAdmin = isAdmin;
           setIsAdmin(data.isAdmin || false);
+          
+          // If we were admin but now we're not, show session conflict message
+          if (wasAdmin && !data.isAdmin) {
+            toast({
+              variant: 'destructive',
+              title: 'Session Terminated',
+              description: 'Your admin session has been terminated. Another session may be active or your session has expired.',
+            });
+          }
         } else {
           setIsAdmin(false);
         }
@@ -77,39 +87,82 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     // Check session immediately
     checkSession();
 
-    // Set up less frequent session validation (every 2 minutes) to prevent race conditions
-    const interval = setInterval(checkSession, 2 * 60 * 1000);
+    // Set up frequent session validation (every 30 seconds) for strict security
+    const interval = setInterval(checkSession, 30 * 1000);
 
     // Listen for page visibility changes (new tab, tab switch, etc.)
     const handleVisibilityChange = () => {
-      // Only check session when visibility changes and we're not in a loading state
+      // Check session when tab becomes visible again
       if (!document.hidden) {
         checkSession();
+      } else {
+        // Immediately logout when tab becomes hidden (user switches away)
+        setIsAdmin(false);
       }
     };
 
     // Listen for window focus (returning to tab)
     const handleFocus = () => {
-      // Only check session when focus changes
+      // Check session when returning to tab
       checkSession();
     };
 
-    // Listen for page unload (refresh, navigation)
+    // Listen for page unload (refresh, navigation, tab close)
     const handleBeforeUnload = () => {
+      // Immediately logout on any page unload
       setIsAdmin(false);
     };
+
+    // Listen for tab close specifically
+    const handlePageHide = () => {
+      // Immediately logout when page is hidden (tab close, navigation)
+      setIsAdmin(false);
+    };
+
+    // Set up inactivity timer (2 minutes)
+    let inactivityTimer: NodeJS.Timeout;
+    const resetInactivityTimer = () => {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(() => {
+        // Logout after 2 minutes of inactivity
+        setIsAdmin(false);
+        // Force page refresh to clear any cached state
+        window.location.reload();
+      }, 2 * 60 * 1000); // 2 minutes
+    };
+
+    // Reset timer on user activity
+    const handleUserActivity = () => {
+      resetInactivityTimer();
+    };
+
+    // Start inactivity timer
+    resetInactivityTimer();
+
+    // Add event listeners for user activity
+    document.addEventListener('mousedown', handleUserActivity);
+    document.addEventListener('keydown', handleUserActivity);
+    document.addEventListener('touchstart', handleUserActivity);
+    document.addEventListener('scroll', handleUserActivity);
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('focus', handleFocus);
     window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       clearInterval(interval);
+      clearTimeout(inactivityTimer);
+      document.removeEventListener('mousedown', handleUserActivity);
+      document.removeEventListener('keydown', handleUserActivity);
+      document.removeEventListener('touchstart', handleUserActivity);
+      document.removeEventListener('scroll', handleUserActivity);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
     };
-  }, []);
+  }, [isAdmin, toast]);
 
   useEffect(() => {
     const q = query(beersCollectionRef, orderBy('date', 'desc'));

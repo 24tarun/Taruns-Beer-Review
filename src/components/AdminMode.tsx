@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Lock, Unlock, LogOut } from 'lucide-react';
+import { Lock, Unlock, LogOut, Clock } from 'lucide-react';
 import { AddBeerDialog } from './AddBeerDialog';
 import {
   DropdownMenu,
@@ -34,14 +34,13 @@ export default function AdminMode() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionTimeLeft, setSessionTimeLeft] = useState<number | null>(null);
 
   // Check session status on mount
   useEffect(() => {
     const checkSession = async () => {
       try {
-        // Make a request to check if we have an active session
-        const response = await fetch('/api/check-session', { 
-          method: 'GET',
+        const response = await fetch('/api/check-session', {
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache'
@@ -54,50 +53,51 @@ export default function AdminMode() {
           setIsAdmin(false);
         }
       } catch (error) {
-        console.error('Error checking session:', error);
+        console.error('Session check failed:', error);
         setIsAdmin(false);
-      } finally {
-        setIsLoading(false);
       }
     };
 
-    const handleVisibilityChange = () => {
-      // Only check session when tab becomes visible and we're not already loading
-      if (!document.hidden && !isLoading) {
-        checkSession();
-      }
-    };
-
-    const handleFocus = () => {
-      // Only check session when window regains focus and we're not already loading
-      if (!isLoading) {
-        checkSession();
-      }
-    };
-
-    // Check session immediately
     checkSession();
+    setIsLoading(false);
+  }, [setIsAdmin]);
 
-    // Set up less frequent session checks (every 5 minutes) to prevent race conditions
-    const interval = setInterval(checkSession, 5 * 60 * 1000);
+  // Session countdown timer
+  useEffect(() => {
+    if (!isAdmin) {
+      setSessionTimeLeft(null);
+      return;
+    }
 
-    // Listen for visibility and focus changes
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
+    const updateCountdown = () => {
+      const now = Date.now();
+      const sessionEnd = now + (2 * 60 * 1000); // 2 minutes from now
+      const timeLeft = Math.max(0, Math.floor((sessionEnd - now) / 1000));
+      setSessionTimeLeft(timeLeft);
     };
-  }, [setIsAdmin, isLoading]);
 
-  // Show loading state
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(interval);
+  }, [isAdmin]);
+
+  // Show warning when session is about to expire
+  useEffect(() => {
+    if (sessionTimeLeft !== null && sessionTimeLeft <= 30 && sessionTimeLeft > 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Session Expiring Soon',
+        description: `Your admin session will expire in ${sessionTimeLeft} seconds. Please save your work.`,
+      });
+    }
+  }, [sessionTimeLeft, toast]);
+
   if (isLoading) {
     return (
-      <Button variant="ghost" size="icon" disabled>
-        <Lock className="h-4 w-4" />
-        <span className="sr-only">Loading...</span>
+      <Button variant="outline" disabled>
+        <Lock className="h-4 w-4 mr-2" />
+        Loading...
       </Button>
     );
   }
@@ -129,7 +129,7 @@ export default function AdminMode() {
             setPassword('');
             toast({
               title: 'Admin Mode Enabled',
-              description: 'You can now add, edit, and delete beers.',
+              description: 'You can now add, edit, and delete beers. Session expires in 2 minutes. Only ONE session allowed globally.',
             });
           } else {
             throw new Error('Session not properly set');
@@ -138,11 +138,20 @@ export default function AdminMode() {
           throw new Error('Failed to verify session');
         }
       } else {
-        toast({
-          variant: 'destructive',
-          title: 'Login Failed',
-          description: result.error || 'Please try again.',
-        });
+        // Handle session conflict
+        if (result.error && result.error.includes('Another admin session is already active')) {
+          toast({
+            variant: 'destructive',
+            title: 'Session Conflict',
+            description: 'Another admin session is already active. Only ONE session is allowed globally. Please wait for it to expire or contact the administrator.',
+          });
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Login Failed',
+            description: result.error || 'Please try again.',
+          });
+        }
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -156,99 +165,94 @@ export default function AdminMode() {
 
   const handleLogout = async () => {
     try {
-      const result = await logout();
-      if (result.success) {
-        // Verify the session was actually cleared
-        const sessionCheck = await fetch('/api/check-session', { method: 'GET' });
-        if (sessionCheck.ok) {
-          const sessionData = await sessionCheck.json();
-          if (!sessionData.isAdmin) {
-            setIsAdmin(false);
-            setIsMenuOpen(false);
-            toast({
-              title: 'Admin Mode Disabled',
-              description: 'You have been logged out successfully.',
-            });
-          } else {
-            throw new Error('Session not properly cleared');
-          }
-        } else {
-          throw new Error('Failed to verify session');
-        }
-      } else {
-        throw new Error('Logout failed');
-      }
+      await logout();
+      setIsAdmin(false);
+      toast({
+        title: 'Logged Out',
+        description: 'You have been logged out of admin mode.',
+      });
     } catch (error) {
       console.error('Logout error:', error);
-      // Even if logout fails, clear local state
-      setIsAdmin(false);
-      setIsMenuOpen(false);
       toast({
-        title: 'Admin Mode Disabled',
-        description: 'You have been logged out.',
+        variant: 'destructive',
+        title: 'Logout Failed',
+        description: 'An error occurred during logout. Please refresh the page.',
       });
     }
-  }
+  };
 
-  if (isAdmin) {
+  if (!isAdmin) {
     return (
-      <div className="flex items-center gap-2">
-        <AddBeerDialog />
-        <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                    <Unlock />
-                    <span className="sr-only">Admin Menu</span>
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Logout</span>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <AlertDialogTrigger asChild>
+          <Button variant="outline">
+            <Lock className="h-4 w-4 mr-2" />
+            Admin Mode
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Enter Admin Password</AlertDialogTitle>
+            <AlertDialogDescription>
+              Enter the admin password to access administrative functions.
+              <br />
+              <strong>Note: Session expires in 2 minutes for security.</strong>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-4">
+            <Input
+              type="password"
+              placeholder="Admin password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleLogin();
+                }
+              }}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleLogin}>Login</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     );
   }
 
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
   return (
-    <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-      <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Lock />
-          <span className="sr-only">Admin Login</span>
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Admin Access</AlertDialogTitle>
-          <AlertDialogDescription>
-            Enter your admin password to access beer management features.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <form action={handleLogin}>
-          <Input
-            type="password"
-            name="password"
-            placeholder="Enter password..."
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleLogin();
-              }
-            }}
-          />
-        </form>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleLogin}>
-            Submit
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <div className="flex items-center gap-2">
+      {sessionTimeLeft !== null && sessionTimeLeft > 0 && (
+        <div className="flex items-center gap-1 text-sm text-orange-600">
+          <Clock className="h-4 w-4" />
+          <span>{formatTime(sessionTimeLeft)}</span>
+        </div>
+      )}
+      
+      <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <Unlock className="h-4 w-4 mr-2" />
+            Admin Mode
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => setIsMenuOpen(false)}>
+            <AddBeerDialog />
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleLogout}>
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

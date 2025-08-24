@@ -6,14 +6,24 @@ import { db, storage } from '@/lib/firebase-admin';
 import { Beer } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, SessionData } from '@/lib/session';
+import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
 import { cookies } from 'next/headers';
+import { randomUUID } from 'crypto';
 
 async function verifySession() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+  
+  // Check if session exists and is admin
   if (!session.isAdmin) {
     throw new Error('Unauthorized');
+  }
+
+  // Verify this session is the active global session
+  if (!session.sessionId || !globalSessionRegistry.isActiveSession(session.sessionId)) {
+    // This session is not the active one, destroy it
+    session.destroy();
+    throw new Error('Session conflict - another session is active');
   }
 }
 
@@ -25,13 +35,30 @@ export async function login(formData: FormData) {
     const cookieStore = await cookies();
     const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
     
-    // Set session with timestamps
+    // Generate unique session ID
+    const sessionId = randomUUID();
+    
+    // Try to acquire global session lock
+    const sessionAcquired = globalSessionRegistry.tryAcquireSession(sessionId);
+    
+    if (!sessionAcquired) {
+      // Another session is already active
+      return { 
+        success: false, 
+        error: 'Another admin session is already active. Please wait for it to expire or contact the administrator.' 
+      };
+    }
+    
+    // Set session with timestamps and session ID
     session.isAdmin = true;
     session.createdAt = Date.now();
     session.lastActivity = Date.now();
+    session.sessionId = sessionId;
     
     await session.save();
-    return { success: true };
+    
+    console.log(`Admin login successful - Session ID: ${sessionId}`);
+    return { success: true, sessionId };
   }
   
   return { success: false, error: 'Incorrect password' };
@@ -41,13 +68,30 @@ export async function logout() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
   
+  // Release global session lock if this was the active session
+  if (session.sessionId) {
+    globalSessionRegistry.releaseSession(session.sessionId);
+  }
+  
   // Clear all session data
   session.isAdmin = false;
   session.createdAt = undefined;
   session.lastActivity = undefined;
+  session.sessionId = undefined;
   
   // Destroy the session completely
   session.destroy();
+  
+  // Also call the clear session API to ensure complete cleanup
+  try {
+    await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/clear-session`, {
+      method: 'POST',
+      cache: 'no-store'
+    });
+  } catch (error) {
+    console.error('Error calling clear session API:', error);
+  }
+  
   return { success: true };
 }
 

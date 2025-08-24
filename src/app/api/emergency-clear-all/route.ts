@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getIronSession } from 'iron-session';
+import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
+import { cookies } from 'next/headers';
+
+export async function POST(request: NextRequest) {
+  try {
+    // Force clear all global sessions
+    globalSessionRegistry.forceClearAllSessions();
+    
+    const cookieStore = await cookies();
+    const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+    
+    // Destroy the current session completely
+    if (session) {
+      session.isAdmin = false;
+      session.createdAt = undefined;
+      session.lastActivity = undefined;
+      session.sessionId = undefined;
+      session.destroy();
+    }
+    
+    const response = NextResponse.json({
+      success: true,
+      message: 'All sessions force cleared successfully'
+    });
+    
+    // Clear the session cookie
+    response.cookies.delete('beer-review-session');
+    
+    // Prevent caching
+    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    
+    console.log('EMERGENCY: All sessions force cleared');
+    
+    return response;
+  } catch (error) {
+    console.error('Error in emergency clear all sessions:', error);
+    const response = NextResponse.json({
+      success: false,
+      error: 'Failed to clear all sessions'
+    });
+    
+    // Prevent caching
+    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    
+    return response;
+  }
+}
