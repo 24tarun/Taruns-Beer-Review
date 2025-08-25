@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
+import { sessionOptions, SessionData } from '@/lib/session';
 import { cookies } from 'next/headers';
+import { releaseGlobalSession } from '@/lib/sessionLock';
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
     
     // Release global session lock if this was the active session
     if (session && session.sessionId) {
-      globalSessionRegistry.releaseSession(session.sessionId);
+      try { await releaseGlobalSession(session.sessionId); } catch {}
     }
     
     // Destroy the session completely

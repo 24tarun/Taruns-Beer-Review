@@ -185,19 +185,14 @@ export default function AdminMode() {
     return (
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <AlertDialogTrigger asChild>
-          <Button variant="outline">
-            <Lock className="h-4 w-4 mr-2" />
-            Admin Mode
+          <Button variant="ghost" size="icon">
+            <Lock className="h-4 w-4" />
+            <span className="sr-only">Admin Login</span>
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Enter Admin Password</AlertDialogTitle>
-            <AlertDialogDescription>
-              Enter the admin password to access administrative functions.
-              <br />
-              <strong>Note: Session expires in 2 minutes for security.</strong>
-            </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-4">
             <Input
@@ -238,9 +233,9 @@ export default function AdminMode() {
       
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline">
-            <Unlock className="h-4 w-4 mr-2" />
-            Admin Mode
+          <Button variant="ghost" size="icon">
+            <Unlock className="h-4 w-4" />
+            <span className="sr-only">Admin Menu</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

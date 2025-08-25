@@ -6,9 +6,10 @@ import { db, storage } from '@/lib/firebase-admin';
 import { Beer } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
+import { sessionOptions, SessionData } from '@/lib/session';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
+import { acquireGlobalSession, isActiveGlobalSession, releaseGlobalSession } from '@/lib/sessionLock';
 
 async function verifySession() {
   const cookieStore = await cookies();
@@ -19,8 +20,9 @@ async function verifySession() {
     throw new Error('Unauthorized');
   }
 
-  // Verify this session is the active global session
-  if (!session.sessionId || !globalSessionRegistry.isActiveSession(session.sessionId)) {
+  // Verify this session is the active global session via Firestore lock
+  const ttlMs = 2 * 60 * 1000;
+  if (!session.sessionId || !(await isActiveGlobalSession(session.sessionId, ttlMs))) {
     // This session is not the active one, destroy it
     session.destroy();
     throw new Error('Session conflict - another session is active');
@@ -37,9 +39,10 @@ export async function login(formData: FormData) {
     
     // Generate unique session ID
     const sessionId = randomUUID();
+    const ttlMs = 2 * 60 * 1000;
     
-    // Try to acquire global session lock
-    const sessionAcquired = globalSessionRegistry.tryAcquireSession(sessionId);
+    // Try to acquire Firestore global session lock
+    const sessionAcquired = await acquireGlobalSession(sessionId, ttlMs);
     
     if (!sessionAcquired) {
       // Another session is already active
@@ -68,9 +71,9 @@ export async function logout() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
   
-  // Release global session lock if this was the active session
+  // Release Firestore global session lock if this was the active session
   if (session.sessionId) {
-    globalSessionRegistry.releaseSession(session.sessionId);
+    try { await releaseGlobalSession(session.sessionId); } catch {}
   }
   
   // Clear all session data

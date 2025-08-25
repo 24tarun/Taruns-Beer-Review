@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, SessionData, globalSessionRegistry } from '@/lib/session';
+import { sessionOptions, SessionData } from '@/lib/session';
 import { cookies } from 'next/headers';
+import { forceClearGlobalSession } from '@/lib/sessionLock';
 
 export async function POST(request: NextRequest) {
   try {
-    // Force clear all global sessions
-    globalSessionRegistry.forceClearAllSessions();
+    // Force clear all global sessions (delete lock doc)
+    await forceClearGlobalSession();
     
     const cookieStore = await cookies();
     const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
