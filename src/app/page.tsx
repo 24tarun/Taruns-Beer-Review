@@ -6,7 +6,7 @@ import { BeerCard } from '@/components/BeerCard';
 import { useBeer } from '@/lib/BeerContext';
 
 export default function Home() {
-  const { beers, searchTerm, sortBy } = useBeer();
+  const { beers, searchTerm, sortBy, loading } = useBeer();
 
   const filteredAndSortedBeers = useMemo(() => {
     // First filter by search term
@@ -54,7 +54,11 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {filteredAndSortedBeers.length > 0 ? (
+      {loading ? (
+        <div className="text-center py-16">
+          <p className="text-xl text-muted-foreground">Loading beers...</p>
+        </div>
+      ) : filteredAndSortedBeers.length > 0 ? (
         <div className="flex flex-col items-center gap-8 max-w-2xl mx-auto">
           {filteredAndSortedBeers.map((beer) => (
             <BeerCard key={beer.id} beer={beer} />
