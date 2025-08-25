@@ -10,9 +10,9 @@ This application implements **enterprise-grade security** with a **GLOBAL SESSIO
 - **Automatic Session Termination**: Inactive sessions are automatically terminated
 - **Cross-Device Protection**: Sessions from different devices/browsers are blocked
 
-### Session Timeout: 2 Minutes
-- **Maximum session duration**: 2 minutes (120 seconds)
-- **Automatic logout**: After 2 minutes of inactivity
+### Session Timeout: 10 Minutes
+- **Maximum session duration**: 10 minutes (600 seconds)
+- **Automatic logout**: After 10 minutes of inactivity
 - **Tab close logout**: Immediate logout when tab is closed or switched
 - **Page refresh logout**: Session destroyed on any page navigation
 
@@ -45,8 +45,8 @@ class GlobalSessionRegistry {
 #### 2. Iron Session with Secure Cookies
 ```typescript
 // Session configuration
-maxAge: 2 * 60, // 2 minutes
-ttl: 2 * 60,    // 2 minutes
+maxAge: 10 * 60, // 10 minutes
+ttl: 10 * 60,    // 10 minutes
 httpOnly: true, // Prevents XSS
 secure: true,   // HTTPS only in production
 sameSite: 'lax' // CSRF protection
@@ -56,7 +56,7 @@ sameSite: 'lax' // CSRF protection
 - **Tab switch**: Immediate logout
 - **Tab close**: Immediate logout  
 - **Page refresh**: Immediate logout
-- **2 minutes inactivity**: Automatic logout + page refresh
+- **10 minutes inactivity**: Automatic logout + page refresh
 - **Browser back/forward**: Session destroyed
 - **Session conflict**: Automatic termination
 
@@ -160,7 +160,7 @@ If security breach detected:
 1. **Multiple browsers**: Only the first browser gets admin access
 2. **Multiple tabs**: Only the first tab gets admin access
 3. **Multiple devices**: Only the first device gets admin access
-4. **Session timeout**: After 2 minutes, any new login can acquire the session
+4. **Session timeout**: After 10 minutes, any new login can acquire the session
 5. **Manual logout**: Releases the global session lock for new logins
 
 ---

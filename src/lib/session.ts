@@ -88,7 +88,7 @@ export const sessionOptions: SessionOptions = {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    maxAge: 2 * 60, // 2 minutes (120 seconds)
+    maxAge: 10 * 60, // 10 minutes (600 seconds)
   },
-  ttl: 2 * 60, // 2 minutes (120 seconds)
+  ttl: 10 * 60, // 10 minutes (600 seconds)
 };

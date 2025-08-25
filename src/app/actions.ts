@@ -21,7 +21,7 @@ async function verifySession() {
   }
 
   // Verify this session is the active global session via Firestore lock
-  const ttlMs = 2 * 60 * 1000;
+  const ttlMs = 10 * 60 * 1000;
   if (!session.sessionId || !(await isActiveGlobalSession(session.sessionId, ttlMs))) {
     // This session is not the active one, destroy it
     session.destroy();
@@ -39,7 +39,7 @@ export async function login(formData: FormData) {
     
     // Generate unique session ID
     const sessionId = randomUUID();
-    const ttlMs = 2 * 60 * 1000;
+    const ttlMs = 10 * 60 * 1000;
     
     // Try to acquire Firestore global session lock
     const sessionAcquired = await acquireGlobalSession(sessionId, ttlMs);

@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     });
     
     const now = Date.now();
-    const sessionTimeout = 2 * 60 * 1000; // 2 minutes timeout (120 seconds)
+    const sessionTimeout = 10 * 60 * 1000; // 10 minutes timeout (600 seconds)
     
     const activeGlobal = session?.sessionId ? await isActiveGlobalSession(session.sessionId, sessionTimeout) : false;
 

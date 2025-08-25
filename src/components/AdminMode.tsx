@@ -70,7 +70,7 @@ export default function AdminMode() {
     }
 
     // Capture a fixed session end time when admin mode becomes active
-    const sessionEnd = Date.now() + (2 * 60 * 1000); // 2 minutes from activation
+    const sessionEnd = Date.now() + (10 * 60 * 1000); // 10 minutes from activation
 
     const updateCountdown = () => {
       const now = Date.now();
@@ -131,7 +131,7 @@ export default function AdminMode() {
             setPassword('');
             toast({
               title: 'Admin Mode Enabled',
-              description: 'You can now add, edit, and delete beers. Session expires in 2 minutes. Only ONE session allowed globally.',
+              description: 'You can now add, edit, and delete beers. Session expires in 10 minutes. Only ONE session allowed globally.',
             });
           } else {
             throw new Error('Session not properly set');

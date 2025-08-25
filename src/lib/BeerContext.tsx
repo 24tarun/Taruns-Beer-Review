@@ -119,16 +119,16 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
       setIsAdmin(false);
     };
 
-    // Set up inactivity timer (2 minutes)
+    // Set up inactivity timer (10 minutes)
     let inactivityTimer: NodeJS.Timeout;
     const resetInactivityTimer = () => {
       clearTimeout(inactivityTimer);
       inactivityTimer = setTimeout(() => {
-        // Logout after 2 minutes of inactivity
+        // Logout after 10 minutes of inactivity
         setIsAdmin(false);
         // Force page refresh to clear any cached state
         window.location.reload();
-      }, 2 * 60 * 1000); // 2 minutes
+      }, 10 * 60 * 1000); // 10 minutes
     };
 
     // Reset timer on user activity
