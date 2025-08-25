@@ -54,6 +54,18 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
 
   // Always check session on mount
   useEffect(() => {
+    const clearSessionClient = () => {
+      try {
+        const url = '/api/clear-session';
+        if (typeof navigator !== 'undefined' && 'sendBeacon' in navigator) {
+          const blob = new Blob([JSON.stringify({})], { type: 'application/json' });
+          (navigator as any).sendBeacon(url, blob);
+        } else {
+          fetch(url, { method: 'POST', cache: 'no-store', keepalive: true }).catch(() => {});
+        }
+      } catch {}
+    };
+
     const checkSession = async () => {
       try {
         const response = await fetch('/api/check-session', {
@@ -74,13 +86,16 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
               title: 'Session Terminated',
               description: 'Your admin session has been terminated. Another session may be active or your session has expired.',
             });
+            clearSessionClient();
           }
         } else {
           setIsAdmin(false);
+          clearSessionClient();
         }
       } catch (error) {
         console.error('Session check failed:', error);
         setIsAdmin(false);
+        clearSessionClient();
       }
     };
 
@@ -98,6 +113,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
       } else {
         // Immediately logout when tab becomes hidden (user switches away)
         setIsAdmin(false);
+        clearSessionClient();
       }
     };
 
@@ -111,12 +127,14 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     const handleBeforeUnload = () => {
       // Immediately logout on any page unload
       setIsAdmin(false);
+      clearSessionClient();
     };
 
     // Listen for tab close specifically
     const handlePageHide = () => {
       // Immediately logout when page is hidden (tab close, navigation)
       setIsAdmin(false);
+      clearSessionClient();
     };
 
     // Set up inactivity timer (10 minutes)
@@ -128,6 +146,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
         setIsAdmin(false);
         // Force page refresh to clear any cached state
         window.location.reload();
+        clearSessionClient();
       }, 10 * 60 * 1000); // 10 minutes
     };
 

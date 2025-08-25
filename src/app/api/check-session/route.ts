@@ -77,7 +77,9 @@ export async function GET(request: NextRequest) {
     
     const response = NextResponse.json({
       isAdmin: isValidSession,
-      authenticated: isValidSession
+      authenticated: isValidSession,
+      expiresAt: isValidSession && session?.lastActivity ? session.lastActivity + sessionTimeout : null,
+      serverTime: Date.now()
     });
     
     response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -35,6 +35,7 @@ export default function AdminMode() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionTimeLeft, setSessionTimeLeft] = useState<number | null>(null);
+  const sessionEndRef = useRef<number | null>(null);
 
   // Check session status on mount
   useEffect(() => {
@@ -49,8 +50,14 @@ export default function AdminMode() {
         if (response.ok) {
           const data = await response.json();
           setIsAdmin(data.isAdmin || false);
+          if (data.isAdmin && typeof data.expiresAt === 'number') {
+            sessionEndRef.current = data.expiresAt;
+          } else {
+            sessionEndRef.current = null;
+          }
         } else {
           setIsAdmin(false);
+          sessionEndRef.current = null;
         }
       } catch (error) {
         console.error('Session check failed:', error);
@@ -69,12 +76,15 @@ export default function AdminMode() {
       return;
     }
 
-    // Capture a fixed session end time when admin mode becomes active
-    const sessionEnd = Date.now() + (10 * 60 * 1000); // 10 minutes from activation
+    // Use server-provided expiry when available; fallback to 10 minutes from now
+    if (!sessionEndRef.current) {
+      sessionEndRef.current = Date.now() + (10 * 60 * 1000);
+    }
 
     const updateCountdown = () => {
       const now = Date.now();
-      const timeLeft = Math.max(0, Math.floor((sessionEnd - now) / 1000));
+      const end = sessionEndRef.current ?? (now + 10 * 60 * 1000);
+      const timeLeft = Math.max(0, Math.floor((end - now) / 1000));
       setSessionTimeLeft(timeLeft);
     };
 
@@ -127,6 +137,11 @@ export default function AdminMode() {
           const sessionData = await sessionCheck.json();
           if (sessionData.isAdmin) {
             setIsAdmin(true);
+            if (typeof sessionData.expiresAt === 'number') {
+              sessionEndRef.current = sessionData.expiresAt;
+            } else {
+              sessionEndRef.current = Date.now() + (10 * 60 * 1000);
+            }
             setIsDialogOpen(false);
             setPassword('');
             toast({
