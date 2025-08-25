@@ -102,24 +102,20 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     // Check session immediately
     checkSession();
 
-    // Set up frequent session validation (every 30 seconds) for strict security
-    const interval = setInterval(checkSession, 30 * 1000);
+    // Set up frequent session validation (every 10 seconds) for strict security
+    const interval = setInterval(checkSession, 10 * 1000);
 
     // Listen for page visibility changes (new tab, tab switch, etc.)
     const handleVisibilityChange = () => {
-      // Check session when tab becomes visible again
+      // When tab becomes visible again, validate session; do nothing on hideg
       if (!document.hidden) {
         checkSession();
-      } else {
-        // Immediately logout when tab becomes hidden (user switches away)
-        setIsAdmin(false);
-        clearSessionClient();
       }
     };
 
     // Listen for window focus (returning to tab)
     const handleFocus = () => {
-      // Check session when returning to tab
+      // Validate session on focus (no auto-logout on blur)
       checkSession();
     };
 

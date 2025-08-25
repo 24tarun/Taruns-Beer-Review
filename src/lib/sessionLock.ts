@@ -28,7 +28,7 @@ export async function acquireGlobalSession(sessionId: string, ttlMs: number): Pr
 
     const data = snap.data() as GlobalSessionDoc;
     const last = data.lastHeartbeat?.toMillis?.() ?? 0;
-    const expired = nowMs - last > ttlMs;
+    const expired = nowMs - last >= ttlMs;
 
     if (expired) {
       tx.set(ref, {
