@@ -6,6 +6,13 @@ import { forceClearGlobalSession } from '@/lib/sessionLock';
 
 export async function POST(request: NextRequest) {
   try {
+    // Require secret header to authorize emergency action
+    const providedSecret = request.headers.get('x-admin-secret');
+    const expectedSecret = process.env.EMERGENCY_ADMIN_TOKEN;
+    if (!expectedSecret || !providedSecret || providedSecret !== expectedSecret) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     // Force clear all global sessions (delete lock doc)
     await forceClearGlobalSession();
     

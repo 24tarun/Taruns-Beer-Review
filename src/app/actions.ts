@@ -60,7 +60,9 @@ export async function login(formData: FormData) {
     
     await session.save();
     
-    console.log(`Admin login successful - Session ID: ${sessionId}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`Admin login successful - Session ID: ${sessionId}`);
+    }
     return { success: true, sessionId };
   }
   

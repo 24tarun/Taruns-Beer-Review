@@ -18,7 +18,9 @@ if (!admin.apps.length) {
       storageBucket,
     });
 
-    console.log('Firebase Admin initialized successfully');
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Firebase Admin initialized successfully');
+    }
   } catch (error) {
     console.error('Failed to initialize Firebase Admin:', error);
     throw new Error(`Firebase Admin initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);

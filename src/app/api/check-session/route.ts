@@ -9,15 +9,17 @@ export async function GET(request: NextRequest) {
     const cookieStore = await cookies();
     const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
     
-    // Debug logging
-    console.log('Session check - Raw session:', {
-      exists: !!session,
-      isAdmin: session?.isAdmin,
-      sessionId: session?.sessionId,
-      createdAt: session?.createdAt,
-      lastActivity: session?.lastActivity,
-      timestamp: new Date().toISOString()
-    });
+    // Debug logging (disabled in production)
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Session check - Raw session:', {
+        exists: !!session,
+        isAdmin: session?.isAdmin,
+        sessionId: session?.sessionId,
+        createdAt: session?.createdAt,
+        lastActivity: session?.lastActivity,
+        timestamp: new Date().toISOString()
+      });
+    }
     
     const now = Date.now();
     const sessionTimeout = 10 * 60 * 1000; // 10 minutes timeout (600 seconds)
@@ -33,19 +35,21 @@ export async function GET(request: NextRequest) {
                           (now - session.lastActivity) < sessionTimeout &&
                           activeGlobal;
     
-    console.log('Session validation result:', {
-      isValidSession,
-      sessionId: session?.sessionId,
-      isActiveGlobalSession: activeGlobal,
-      timeSinceLastActivity: session?.lastActivity ? now - session.lastActivity : 'N/A',
-      sessionTimeout
-    });
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Session validation result:', {
+        isValidSession,
+        sessionId: session?.sessionId,
+        isActiveGlobalSession: activeGlobal,
+        timeSinceLastActivity: session?.lastActivity ? now - session.lastActivity : 'N/A',
+        sessionTimeout
+      });
+    }
     
     // If session is invalid or expired, destroy it
     if (session && !isValidSession) {
       try {
         session.destroy();
-        console.log('Session destroyed due to invalidation');
+        if (process.env.NODE_ENV !== 'production') console.log('Session destroyed due to invalidation');
       } catch (destroyError) {
         console.error('Error destroying session:', destroyError);
       }
@@ -59,12 +63,12 @@ export async function GET(request: NextRequest) {
           session.save(),
           heartbeatGlobalSession(session.sessionId)
         ]);
-        console.log('Session activity updated');
+        if (process.env.NODE_ENV !== 'production') console.log('Session activity updated');
       } catch (saveError) {
         console.error('Error updating session activity:', saveError);
         try {
           session.destroy();
-          console.log('Corrupted session destroyed');
+          if (process.env.NODE_ENV !== 'production') console.log('Corrupted session destroyed');
         } catch (destroyError) {
           console.error('Error destroying corrupted session:', destroyError);
         }
