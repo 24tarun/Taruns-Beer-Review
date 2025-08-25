@@ -69,9 +69,11 @@ export default function AdminMode() {
       return;
     }
 
+    // Capture a fixed session end time when admin mode becomes active
+    const sessionEnd = Date.now() + (2 * 60 * 1000); // 2 minutes from activation
+
     const updateCountdown = () => {
       const now = Date.now();
-      const sessionEnd = now + (2 * 60 * 1000); // 2 minutes from now
       const timeLeft = Math.max(0, Math.floor((sessionEnd - now) / 1000));
       setSessionTimeLeft(timeLeft);
     };
@@ -231,6 +233,9 @@ export default function AdminMode() {
         </div>
       )}
       
+      {/* Place AddBeerDialog as a standalone control so it doesn't get unmounted by DropdownMenu */}
+      <AddBeerDialog />
+
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon">
@@ -239,9 +244,6 @@ export default function AdminMode() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setIsMenuOpen(false)}>
-            <AddBeerDialog />
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleLogout}>
             <LogOut className="h-4 w-4 mr-2" />
             Logout

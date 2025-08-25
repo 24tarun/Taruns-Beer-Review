@@ -48,7 +48,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const [beers, setBeers] = useState<Beer[]>([]);
   const [isAdmin, setIsAdmin] = useState(false); // Always start as false
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState({ value: 'createdAt', direction: 'desc' as const });
+  const [sortBy, setSortBy] = useState<{ value: string; direction: 'asc' | 'desc' }>({ value: 'createdAt', direction: 'desc' });
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
