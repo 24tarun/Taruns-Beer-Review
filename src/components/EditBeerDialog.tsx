@@ -80,7 +80,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
         date: data.date || beer.date,
         price: data.price || beer.price,
         description: data.description || beer.description,
-        rating: data.rating || beer.rating,
+        rating: typeof data.rating === 'number' ? data.rating : Number(data.rating) || beer.rating,
       };
 
       await updateBeer(updatedBeer, image);

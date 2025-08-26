@@ -126,12 +126,12 @@ export function AddBeerDialog() {
     try {
       // Ensure we have clean data
       const beerPayload = {
-        name: data.name?.trim() || 'Unnamed Beer',
-        location: data.location?.trim() || 'Unknown Location',
+        name: data.name?.trim() || '',
+        location: data.location?.trim() || '',
         date: data.date || new Date().toISOString().split('T')[0],
         price: data.price || 0,
-        description: data.description?.trim() || 'No description provided',
-        rating: data.rating || 5,
+        description: data.description?.trim() || '',
+        rating: Number(data.rating) || 5,
       };
       
       // Get the current image file from the form
