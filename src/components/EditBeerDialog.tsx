@@ -16,8 +16,6 @@ import { compressImage } from '@/lib/utils';
 
 const beerFormSchema = z.object({
   name: z.string().optional(),
-  brewery: z.string().optional(),
-  style: z.string().optional(),
   location: z.string().optional(),
   date: z.string().optional(),
   price: z.coerce.number().optional(),
@@ -42,8 +40,6 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
     resolver: zodResolver(beerFormSchema),
     defaultValues: {
       name: beer.name,
-      brewery: beer.brewery,
-      style: beer.style,
       location: beer.location,
       date: beer.date,
       price: beer.price,
@@ -80,8 +76,6 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
       const updatedBeer: Beer = {
         ...beer,
         name: data.name || beer.name,
-        brewery: data.brewery || beer.brewery,
-        style: data.style || beer.style,
         location: data.location || beer.location,
         date: data.date || beer.date,
         price: data.price || beer.price,
@@ -128,21 +122,6 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
             <Input 
               {...form.register('name')} 
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Brewery</label>
-              <Input 
-                {...form.register('brewery')} 
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Style</label>
-              <Input 
-                {...form.register('style')} 
-              />
-            </div>
           </div>
 
           <div className="space-y-2">

@@ -13,8 +13,6 @@ import { compressImage } from '@/lib/utils';
 
 type BeerFormValues = {
   name: string;
-  brewery: string;
-  style: string;
   location: string;
   date: string;
   price: number;
@@ -33,8 +31,6 @@ export function AddBeerDialog() {
   const form = useForm<BeerFormValues>({
     defaultValues: {
       name: '',
-      brewery: '',
-      style: '',
       location: '',
       date: new Date().toISOString().split('T')[0],
       price: 0,
@@ -60,8 +56,6 @@ export function AddBeerDialog() {
       // Reset form to default values
       const defaultValues = {
         name: '',
-        brewery: '',
-        style: '',
         location: '',
         date: new Date().toISOString().split('T')[0],
         price: 0,
@@ -133,8 +127,6 @@ export function AddBeerDialog() {
       // Ensure we have clean data
       const beerPayload = {
         name: data.name?.trim() || 'Unnamed Beer',
-        brewery: data.brewery?.trim() || 'Unknown Brewery',
-        style: data.style?.trim() || 'Unknown Style',
         location: data.location?.trim() || 'Unknown Location',
         date: data.date || new Date().toISOString().split('T')[0],
         price: data.price || 0,
@@ -155,8 +147,6 @@ export function AddBeerDialog() {
       // Reset form and clear file input
       const defaultValues = {
         name: '',
-        brewery: '',
-        style: '',
         location: '',
         date: new Date().toISOString().split('T')[0],
         price: 0,
@@ -230,23 +220,6 @@ export function AddBeerDialog() {
               {...form.register('name')} 
               disabled={isSubmitting}
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Brewery</label>
-              <Input 
-                {...form.register('brewery')} 
-                disabled={isSubmitting}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Style</label>
-              <Input 
-                {...form.register('style')} 
-                disabled={isSubmitting}
-              />
-            </div>
           </div>
 
           <div className="space-y-2">

@@ -38,10 +38,6 @@ export function BeerCard({ beer }: { beer: Beer }) {
           <CardTitle className="text-2xl md:text-3xl font-bold">{beer.name}</CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base pt-1">
             <div className="flex items-center gap-1.5">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              <span>{beer.brewery}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4 text-muted-foreground" />
               <span>{beer.location}</span>
             </div>
