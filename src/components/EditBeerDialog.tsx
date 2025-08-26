@@ -67,6 +67,14 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
     }
   };
 
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear()).slice(-2);
+    return `${day}/${month}/${year}`;
+  };
+
   async function onSubmit(data: BeerFormValues) {
     setIsSubmitting(true);
     try {
@@ -137,7 +145,12 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
               <Input 
                 type="date" 
                 {...form.register('date')} 
+                value={form.watch('date')}
+                onChange={e => form.setValue('date', e.target.value)}
               />
+              <div className="text-xs text-muted-foreground mt-1">
+                {form.watch('date') && `Selected: ${formatDate(String(form.watch('date')) || '')}`}
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Price</label>

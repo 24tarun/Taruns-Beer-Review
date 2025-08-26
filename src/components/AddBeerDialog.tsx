@@ -197,6 +197,14 @@ export function AddBeerDialog() {
     await handleSubmit(e);
   };
 
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear()).slice(-2);
+    return `${day}/${month}/${year}`;
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
@@ -237,7 +245,12 @@ export function AddBeerDialog() {
                 type="date" 
                 {...form.register('date')} 
                 disabled={isSubmitting}
+                value={form.watch('date')}
+                onChange={e => form.setValue('date', e.target.value)}
               />
+              <div className="text-xs text-muted-foreground mt-1">
+                {form.watch('date') && `Selected: ${formatDate(form.watch('date'))}`}
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Price</label>

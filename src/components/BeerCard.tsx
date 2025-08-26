@@ -10,7 +10,13 @@ import { useBeer } from '@/lib/BeerContext';
 
 export function BeerCard({ beer }: { beer: Beer }) {
   const { isAdmin } = useBeer();
-  const formattedDate = new Date(beer.date).toLocaleDateString();
+  const formattedDate = (() => {
+    const d = new Date(beer.date);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear()).slice(-2);
+    return `${day}/${month}/${year}`;
+  })();
 
   return (
     <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-xl border-2 border-amber-500/50 hover:border-amber-500 hover:shadow-amber-500/20 relative group flex flex-col w-full">
