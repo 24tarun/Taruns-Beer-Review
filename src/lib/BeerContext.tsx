@@ -52,8 +52,10 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  // Check session status periodically
+  // Check session status periodically and manage global timeout
   useEffect(() => {
+    let sessionTimeout: NodeJS.Timeout;
+
     const checkSession = async () => {
       try {
         const response = await fetch('/api/check-session', { cache: 'no-store' });
@@ -67,6 +69,17 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
             });
           }
           setIsAdmin(data.isAdmin || false);
+
+          // Synchronize global timeout
+          if (data.isAdmin && data.expiresAt) {
+            const remainingTime = data.expiresAt - data.serverTime;
+            clearTimeout(sessionTimeout);
+            if (remainingTime > 0) {
+              sessionTimeout = setTimeout(() => {
+                window.location.reload(); // Reload to reflect logged-out state
+              }, remainingTime);
+            }
+          }
         } else {
           setIsAdmin(false);
         }
@@ -82,7 +95,6 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
 
     const handleBeforeUnload = () => {
       if (isAdmin) {
-        // Use sendBeacon to reliably send a request on page unload
         navigator.sendBeacon('/api/logout', JSON.stringify({}));
       }
     };
@@ -91,6 +103,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
 
     return () => {
       clearInterval(interval);
+      clearTimeout(sessionTimeout);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [isAdmin, toast]);
