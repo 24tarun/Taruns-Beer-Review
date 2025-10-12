@@ -86,22 +86,36 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
       }
     };
 
+    // Clear any expired locks on mount
+    fetch('/api/clear-expired-locks', { method: 'POST' }).catch(() => {});
+    
     checkSession(); // Initial check
     const interval = setInterval(checkSession, 30 * 1000); // Check every 30 seconds
 
     // Handle tab close - release the global lock
     const handleBeforeUnload = () => {
       if (isAdmin) {
-        navigator.sendBeacon('/api/logout', JSON.stringify({}));
+        // Use sendBeacon with a simple empty body
+        // The endpoint will read the session from cookies
+        navigator.sendBeacon('/api/logout');
+      }
+    };
+
+    // Also handle visibility change (when tab becomes hidden)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && isAdmin) {
+        navigator.sendBeacon('/api/logout');
       }
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       clearInterval(interval);
       if (sessionTimeout) clearTimeout(sessionTimeout);
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [isAdmin, toast]);
 

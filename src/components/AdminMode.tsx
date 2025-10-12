@@ -114,11 +114,41 @@ export default function AdminMode() {
       } else {
         // Handle session conflict
         if (result.error && result.error.includes('Another admin session is already active')) {
-          toast({
-            variant: 'destructive',
-            title: 'Session Conflict',
-            description: 'Another admin session is already active. Only ONE session is allowed globally. Please wait for it to expire or contact the administrator.',
-          });
+          // Try to clear expired locks automatically
+          try {
+            const clearResponse = await fetch('/api/clear-expired-locks', { method: 'POST' });
+            const clearData = await clearResponse.json();
+            
+            if (clearData.cleared) {
+              // Lock was expired and cleared, try login again
+              toast({
+                title: 'Expired Lock Cleared',
+                description: 'An expired session was found and cleared. Please try logging in again.',
+              });
+            } else if (clearData.remainingSeconds) {
+              // Lock is still active
+              const minutes = Math.floor(clearData.remainingSeconds / 60);
+              const seconds = clearData.remainingSeconds % 60;
+              toast({
+                variant: 'destructive',
+                title: 'Session Conflict',
+                description: `Another admin session is active. It will expire in ${minutes}m ${seconds}s. Please wait or contact the administrator.`,
+              });
+            } else {
+              toast({
+                variant: 'destructive',
+                title: 'Session Conflict',
+                description: 'Another admin session is already active. Only ONE session is allowed globally.',
+              });
+            }
+          } catch (clearError) {
+            console.error('Error clearing expired locks:', clearError);
+            toast({
+              variant: 'destructive',
+              title: 'Session Conflict',
+              description: 'Another admin session is already active. Please wait for it to expire.',
+            });
+          }
         } else {
           toast({
             variant: 'destructive',
