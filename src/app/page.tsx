@@ -2,6 +2,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import type { Beer } from '@/lib/types';
 import { BeerCard } from '@/components/BeerCard';
 import { useBeer } from '@/lib/BeerContext';
 
@@ -15,15 +16,28 @@ export default function Home() {
       const lowercasedFilter = searchTerm.toLowerCase();
       filtered = beers.filter(
         (beer) =>
-          beer.name.toLowerCase().includes(lowercasedFilter) ||
-          beer.brewery.toLowerCase().includes(lowercasedFilter) ||
-          beer.style.toLowerCase().includes(lowercasedFilter) ||
-          beer.location.toLowerCase().includes(lowercasedFilter)
+          (beer.name || '').toLowerCase().includes(lowercasedFilter) ||
+          (beer.location || '').toLowerCase().includes(lowercasedFilter)
       );
     }
 
     // Then sort the filtered results
     return filtered.sort((a, b) => {
+      // Prioritize search relevance if a search term is active
+      if (searchTerm.trim()) {
+        const lowercasedFilter = searchTerm.toLowerCase();
+        const aName = (a.name || '').toLowerCase();
+        const bName = (b.name || '').toLowerCase();
+
+        const aScore = aName.startsWith(lowercasedFilter) ? 2 : aName.includes(lowercasedFilter) ? 1 : 0;
+        const bScore = bName.startsWith(lowercasedFilter) ? 2 : bName.includes(lowercasedFilter) ? 1 : 0;
+
+        if (aScore !== bScore) {
+          return bScore - aScore; // Higher score comes first
+        }
+      }
+
+      // Fallback to user-selected sorting
       const { value, direction } = sortBy;
       let aValue: any = a[value as keyof Beer];
       let bValue: any = b[value as keyof Beer];

@@ -62,7 +62,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </div>
             <div className="flex items-center gap-1">
               <Euro className="w-4 h-4" />
-              <span>{typeof beer.price === 'number' && !isNaN(beer.price) ? beer.price.toFixed(2) : 'N/A'}</span>
+              <span>{typeof beer.price === 'number' && !isNaN(beer.price) ? beer.price.toFixed(2) : '0.00'}</span>
             </div>
           </div>
           <div className="font-bold text-lg md:text-xl flex items-center gap-2 text-amber-500">
