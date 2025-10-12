@@ -17,8 +17,6 @@ export async function POST(request: NextRequest) {
     // Destroy the session completely
     if (session) {
       session.isAdmin = false;
-      session.createdAt = undefined;
-      session.lastActivity = undefined;
       session.sessionId = undefined;
       session.destroy();
     }

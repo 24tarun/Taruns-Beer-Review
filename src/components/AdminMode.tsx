@@ -37,37 +37,10 @@ export default function AdminMode() {
   const [sessionTimeLeft, setSessionTimeLeft] = useState<number | null>(null);
   const sessionEndRef = useRef<number | null>(null);
 
-  // Check session status on mount
+  // Initialize loading state
   useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const response = await fetch('/api/check-session', {
-          cache: 'no-store',
-          headers: {
-            'Cache-Control': 'no-cache'
-          }
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setIsAdmin(data.isAdmin || false);
-          if (data.isAdmin && typeof data.expiresAt === 'number') {
-            sessionEndRef.current = data.expiresAt;
-          } else {
-            sessionEndRef.current = null;
-          }
-        } else {
-          setIsAdmin(false);
-          sessionEndRef.current = null;
-        }
-      } catch (error) {
-        console.error('Session check failed:', error);
-        setIsAdmin(false);
-      }
-    };
-
-    checkSession();
     setIsLoading(false);
-  }, [setIsAdmin]);
+  }, []);
 
   // Session countdown timer
   useEffect(() => {
@@ -94,13 +67,13 @@ export default function AdminMode() {
     return () => clearInterval(interval);
   }, [isAdmin]);
 
-  // Show warning when session is about to expire
+  // Show warning when session is about to expire (only once at 30 seconds)
   useEffect(() => {
-    if (sessionTimeLeft !== null && sessionTimeLeft <= 30 && sessionTimeLeft > 0) {
+    if (sessionTimeLeft === 30) {
       toast({
         variant: 'destructive',
         title: 'Session Expiring Soon',
-        description: `Your admin session will expire in ${sessionTimeLeft} seconds. Please save your work.`,
+        description: 'Your admin session will expire in 30 seconds. Please save your work.',
       });
     }
   }, [sessionTimeLeft, toast]);
@@ -131,29 +104,13 @@ export default function AdminMode() {
       const result = await login(formData);
 
       if (result.success) {
-        // Verify the session was actually created
-        const sessionCheck = await fetch('/api/check-session', { method: 'GET' });
-        if (sessionCheck.ok) {
-          const sessionData = await sessionCheck.json();
-          if (sessionData.isAdmin) {
-            setIsAdmin(true);
-            if (typeof sessionData.expiresAt === 'number') {
-              sessionEndRef.current = sessionData.expiresAt;
-            } else {
-              sessionEndRef.current = Date.now() + (10 * 60 * 1000);
-            }
-            setIsDialogOpen(false);
-            setPassword('');
-            toast({
-              title: 'Admin Mode Enabled',
-              description: 'You can now add, edit, and delete beers. Session expires in 10 minutes. Only ONE session allowed globally.',
-            });
-          } else {
-            throw new Error('Session not properly set');
-          }
-        } else {
-          throw new Error('Failed to verify session');
-        }
+        setIsAdmin(true);
+        setIsDialogOpen(false);
+        setPassword('');
+        toast({
+          title: 'Admin Mode Enabled',
+          description: 'You can now add, edit, and delete beers. Session expires in 10 minutes. Only ONE session allowed globally.',
+        });
       } else {
         // Handle session conflict
         if (result.error && result.error.includes('Another admin session is already active')) {

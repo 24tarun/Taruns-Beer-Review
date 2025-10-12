@@ -23,7 +23,6 @@ const sortOptions: SortOption[] = [
   { label: 'Price (Low to High)', value: 'price', direction: 'asc' },
   { label: 'Price (High to Low)', value: 'price', direction: 'desc' },
   { label: 'Location (A-Z)', value: 'location', direction: 'asc' },
-  { label: 'Brewery (A-Z)', value: 'brewery', direction: 'asc' },
   { label: 'Name (A-Z)', value: 'name', direction: 'asc' },
   { label: 'Date Tasted (Newest)', value: 'date', direction: 'desc' },
   { label: 'Date Tasted (Oldest)', value: 'date', direction: 'asc' },

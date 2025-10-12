@@ -3,7 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 type GlobalSessionDoc = {
   sessionId: string;
-  lastHeartbeat: Timestamp;
+  expiresAt: Timestamp;
 };
 
 const LOCK_DOC_PATH = 'app/globalSessionLock';
@@ -21,20 +21,19 @@ export async function acquireGlobalSession(sessionId: string, ttlMs: number): Pr
     if (!snap.exists) {
       tx.set(ref, {
         sessionId,
-        lastHeartbeat: FieldValue.serverTimestamp(),
-      } as Partial<GlobalSessionDoc>);
+        expiresAt: Timestamp.fromMillis(nowMs + ttlMs),
+      });
       return true;
     }
 
     const data = snap.data() as GlobalSessionDoc;
-    const last = data.lastHeartbeat?.toMillis?.() ?? 0;
-    const expired = nowMs - last >= ttlMs;
+    const expired = nowMs >= (data.expiresAt?.toMillis() ?? 0);
 
-    if (expired || data.sessionId === sessionId) {
+    if (expired) {
       tx.set(ref, {
         sessionId,
-        lastHeartbeat: FieldValue.serverTimestamp(),
-      } as Partial<GlobalSessionDoc>);
+        expiresAt: Timestamp.fromMillis(nowMs + ttlMs),
+      });
       return true;
     }
 
@@ -42,26 +41,13 @@ export async function acquireGlobalSession(sessionId: string, ttlMs: number): Pr
   });
 }
 
-export async function isActiveGlobalSession(sessionId: string, ttlMs: number): Promise<boolean> {
+export async function isActiveGlobalSession(sessionId: string): Promise<boolean> {
   const ref = db.doc(LOCK_DOC_PATH);
   const snap = await ref.get();
   if (!snap.exists) return false;
   const data = snap.data() as GlobalSessionDoc;
   if (data.sessionId !== sessionId) return false;
-  const last = data.lastHeartbeat?.toMillis?.() ?? 0;
-  return getNowMs() - last <= ttlMs;
-}
-
-export async function heartbeatGlobalSession(sessionId: string): Promise<void> {
-  const ref = db.doc(LOCK_DOC_PATH);
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return;
-    const data = snap.data() as GlobalSessionDoc;
-    if (data.sessionId === sessionId) {
-      tx.update(ref, { lastHeartbeat: FieldValue.serverTimestamp() });
-    }
-  });
+  return getNowMs() < (data.expiresAt?.toMillis() ?? 0);
 }
 
 export async function releaseGlobalSession(sessionId: string): Promise<void> {

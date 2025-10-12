@@ -21,8 +21,7 @@ async function verifySession() {
   }
 
   // Verify this session is the active global session via Firestore lock
-  const ttlMs = 10 * 60 * 1000;
-  if (!session.sessionId || !(await isActiveGlobalSession(session.sessionId, ttlMs))) {
+  if (!session.sessionId || !(await isActiveGlobalSession(session.sessionId))) {
     // This session is not the active one, destroy it
     session.destroy();
     throw new Error('Session conflict - another session is active');
@@ -52,13 +51,12 @@ export async function login(formData: FormData) {
       };
     }
     
-    // Set session with timestamps and session ID
+    // Set session with session ID
     session.isAdmin = true;
-    session.createdAt = Date.now();
-    session.lastActivity = Date.now();
     session.sessionId = sessionId;
     
     await session.save();
+    revalidatePath('/');
     
     if (process.env.NODE_ENV !== 'production') {
       console.log(`Admin login successful - Session ID: ${sessionId}`);
@@ -80,12 +78,11 @@ export async function logout() {
   
   // Clear all session data
   session.isAdmin = false;
-  session.createdAt = undefined;
-  session.lastActivity = undefined;
   session.sessionId = undefined;
   
   // Destroy the session completely
   session.destroy();
+  revalidatePath('/');
   
   // Also call the clear session API to ensure complete cleanup
   try {

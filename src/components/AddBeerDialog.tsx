@@ -77,42 +77,40 @@ export function AddBeerDialog() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      try {
-        // Allow up to 4MB
-        const maxSizeBytes = 4 * 1024 * 1024; // 4MB
-        let processedFile = file;
-        
-        if (file.size > maxSizeBytes) {
+      let processedFile = file;
+      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
+      
+      // Aggressively compress if needed - NEVER fail, ALWAYS accept the image
+      if (file.size > maxSizeBytes) {
+        try {
+          // Try 4MB first
+          processedFile = await compressImage(file, 4);
+        } catch (error) {
+          console.error('Compression at 4MB failed, trying 2MB:', error);
           try {
-            processedFile = await compressImage(file, 4);
-          } catch (error) {
-            console.error('Error compressing image:', error);
-            toast({
-              variant: "destructive",
-              title: "Image Processing Error",
-              description: "Failed to process image. Please try a smaller image.",
-            });
-            // Clear the file input
-            if (fileInputRef.current) {
-              fileInputRef.current.value = '';
+            // If that fails, try 2MB
+            processedFile = await compressImage(file, 2);
+          } catch (error2) {
+            console.error('Compression at 2MB failed, trying 1MB:', error2);
+            try {
+              // If that fails, try 1MB
+              processedFile = await compressImage(file, 1);
+            } catch (error3) {
+              console.error('Compression at 1MB failed, trying 0.5MB:', error3);
+              try {
+                // Last resort: 0.5MB
+                processedFile = await compressImage(file, 0.5);
+              } catch (error4) {
+                console.error('All compression attempts failed, using original:', error4);
+                // Absolute last resort: use original file and let the server handle it
+                processedFile = file;
+              }
             }
-            return;
           }
         }
-        
-        form.setValue('image', processedFile);
-      } catch (error) {
-        console.error('Error handling file:', error);
-        toast({
-          variant: "destructive",
-          title: "File Error",
-          description: "Failed to process file. Please try again.",
-        });
-        // Clear the file input
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
       }
+      
+      form.setValue('image', processedFile);
     }
   };
 
@@ -121,14 +119,42 @@ export function AddBeerDialog() {
       return; // Prevent multiple submissions
     }
     
+    // Validate required fields
+    if (!data.name?.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Beer name is required.",
+      });
+      return;
+    }
+    
+    if (!data.location?.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Location is required.",
+      });
+      return;
+    }
+    
+    if (!data.date) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Date is required.",
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
       // Ensure we have clean data
       const beerPayload = {
-        name: data.name?.trim() || '',
-        location: data.location?.trim() || '',
-        date: data.date || new Date().toISOString().split('T')[0],
+        name: data.name.trim(),
+        location: data.location.trim(),
+        date: data.date,
         price: data.price || 0,
         description: data.description?.trim() || '',
         rating: Number(data.rating) || 5,

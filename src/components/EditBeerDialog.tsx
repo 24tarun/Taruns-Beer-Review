@@ -51,16 +51,36 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Allow up to 4MB
-      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
       let processedFile = file;
+      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
+      
+      // Aggressively compress if needed
       if (file.size > maxSizeBytes) {
         try {
+          // Try 4MB first
           processedFile = await compressImage(file, 4);
         } catch (error) {
-          console.error('Error compressing image:', error);
-          // Fallback to original file if compression fails
-          processedFile = file;
+          console.error('Compression at 4MB failed, trying 2MB:', error);
+          try {
+            // If that fails, try 2MB
+            processedFile = await compressImage(file, 2);
+          } catch (error2) {
+            console.error('Compression at 2MB failed, trying 1MB:', error2);
+            try {
+              // If that fails, try 1MB
+              processedFile = await compressImage(file, 1);
+            } catch (error3) {
+              console.error('Compression at 1MB failed, trying 0.5MB:', error3);
+              try {
+                // Last resort: 0.5MB
+                processedFile = await compressImage(file, 0.5);
+              } catch (error4) {
+                console.error('All compression attempts failed, using original:', error4);
+                // Absolute last resort: use original file
+                processedFile = file;
+              }
+            }
+          }
         }
       }
       form.setValue('image', processedFile);

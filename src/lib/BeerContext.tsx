@@ -54,34 +54,31 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
 
   // Check session status periodically and manage global timeout
   useEffect(() => {
-    let sessionTimeout: NodeJS.Timeout;
+    let sessionTimeout: NodeJS.Timeout | undefined;
 
     const checkSession = async () => {
       try {
         const response = await fetch('/api/check-session', { cache: 'no-store' });
-        if (response.ok) {
-          const data = await response.json();
-          if (isAdmin && !data.isAdmin) {
-            toast({
-              variant: 'destructive',
-              title: 'Session Terminated',
-              description: 'Your admin session has been terminated.',
-            });
-          }
-          setIsAdmin(data.isAdmin || false);
+        if (!response.ok) throw new Error('Session check failed');
 
-          // Synchronize global timeout
-          if (data.isAdmin && data.expiresAt) {
-            const remainingTime = data.expiresAt - data.serverTime;
-            clearTimeout(sessionTimeout);
-            if (remainingTime > 0) {
-              sessionTimeout = setTimeout(() => {
-                window.location.reload(); // Reload to reflect logged-out state
-              }, remainingTime);
-            }
+        const data = await response.json();
+        const currentlyAdmin = data.isAdmin || false;
+
+        if (isAdmin && !currentlyAdmin) {
+          toast({ variant: 'destructive', title: 'Session Terminated', description: 'Your admin session has ended.' });
+        }
+        setIsAdmin(currentlyAdmin);
+
+        // Only manage timeout if currently admin
+        if (currentlyAdmin && data.expiresAt) {
+          if (sessionTimeout) clearTimeout(sessionTimeout);
+          const remainingTime = data.expiresAt - data.serverTime;
+          if (remainingTime > 0) {
+            sessionTimeout = setTimeout(() => window.location.reload(), remainingTime);
           }
-        } else {
-          setIsAdmin(false);
+        } else if (sessionTimeout) {
+          clearTimeout(sessionTimeout);
+          sessionTimeout = undefined;
         }
       } catch (error) {
         console.error('Session check failed:', error);
@@ -89,10 +86,10 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
       }
     };
 
-    // Check immediately and then every 15 seconds
-    checkSession();
-    const interval = setInterval(checkSession, 15 * 1000);
+    checkSession(); // Initial check
+    const interval = setInterval(checkSession, 30 * 1000); // Check every 30 seconds
 
+    // Handle tab close - release the global lock
     const handleBeforeUnload = () => {
       if (isAdmin) {
         navigator.sendBeacon('/api/logout', JSON.stringify({}));
@@ -103,7 +100,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
 
     return () => {
       clearInterval(interval);
-      clearTimeout(sessionTimeout);
+      if (sessionTimeout) clearTimeout(sessionTimeout);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [isAdmin, toast]);
