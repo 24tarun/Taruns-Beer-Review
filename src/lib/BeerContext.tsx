@@ -52,130 +52,46 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  // Always check session on mount
+  // Check session status periodically
   useEffect(() => {
-    const clearSessionClient = () => {
-      try {
-        const url = '/api/clear-session';
-        if (typeof navigator !== 'undefined' && 'sendBeacon' in navigator) {
-          const blob = new Blob([JSON.stringify({})], { type: 'application/json' });
-          (navigator as any).sendBeacon(url, blob);
-        } else {
-          fetch(url, { method: 'POST', cache: 'no-store', keepalive: true }).catch(() => {});
-        }
-      } catch {}
-    };
-
     const checkSession = async () => {
       try {
-        const response = await fetch('/api/check-session', {
-          cache: 'no-store',
-          headers: {
-            'Cache-Control': 'no-cache'
-          }
-        });
+        const response = await fetch('/api/check-session', { cache: 'no-store' });
         if (response.ok) {
           const data = await response.json();
-          const wasAdmin = isAdmin;
-          setIsAdmin(data.isAdmin || false);
-          
-          // If we were admin but now we're not, show session conflict message
-          if (wasAdmin && !data.isAdmin) {
+          if (isAdmin && !data.isAdmin) {
             toast({
               variant: 'destructive',
               title: 'Session Terminated',
-              description: 'Your admin session has been terminated. Another session may be active or your session has expired.',
+              description: 'Your admin session has been terminated.',
             });
-            clearSessionClient();
           }
+          setIsAdmin(data.isAdmin || false);
         } else {
           setIsAdmin(false);
-          clearSessionClient();
         }
       } catch (error) {
         console.error('Session check failed:', error);
         setIsAdmin(false);
-        clearSessionClient();
       }
     };
 
-    // Check session immediately
+    // Check immediately and then every 15 seconds
     checkSession();
+    const interval = setInterval(checkSession, 15 * 1000);
 
-    // Set up frequent session validation (every 10 seconds) for strict security
-    const interval = setInterval(checkSession, 10 * 1000);
-
-    // Listen for page visibility changes (new tab, tab switch, etc.)
-    const handleVisibilityChange = () => {
-      // When tab becomes visible again, validate session; do nothing on hideg
-      if (!document.hidden) {
-        checkSession();
+    const handleBeforeUnload = () => {
+      if (isAdmin) {
+        // Use sendBeacon to reliably send a request on page unload
+        navigator.sendBeacon('/api/logout', JSON.stringify({}));
       }
     };
 
-    // Listen for window focus (returning to tab)
-    const handleFocus = () => {
-      // Validate session on focus (no auto-logout on blur)
-      checkSession();
-    };
-
-    // Listen for page unload (refresh, navigation, tab close)
-    const handleBeforeUnload = () => {
-      // Immediately logout on any page unload
-      setIsAdmin(false);
-      clearSessionClient();
-    };
-
-    // Listen for tab close specifically
-    const handlePageHide = () => {
-      // Immediately logout when page is hidden (tab close, navigation)
-      setIsAdmin(false);
-      clearSessionClient();
-    };
-
-    // Set up inactivity timer (10 minutes)
-    let inactivityTimer: NodeJS.Timeout;
-    const resetInactivityTimer = () => {
-      clearTimeout(inactivityTimer);
-      inactivityTimer = setTimeout(() => {
-        // Logout after 10 minutes of inactivity
-        setIsAdmin(false);
-        // Force page refresh to clear any cached state
-        window.location.reload();
-        clearSessionClient();
-      }, 10 * 60 * 1000); // 10 minutes
-    };
-
-    // Reset timer on user activity
-    const handleUserActivity = () => {
-      resetInactivityTimer();
-    };
-
-    // Start inactivity timer
-    resetInactivityTimer();
-
-    // Add event listeners for user activity
-    document.addEventListener('mousedown', handleUserActivity);
-    document.addEventListener('keydown', handleUserActivity);
-    document.addEventListener('touchstart', handleUserActivity);
-    document.addEventListener('scroll', handleUserActivity);
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
     window.addEventListener('beforeunload', handleBeforeUnload);
-    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       clearInterval(interval);
-      clearTimeout(inactivityTimer);
-      document.removeEventListener('mousedown', handleUserActivity);
-      document.removeEventListener('keydown', handleUserActivity);
-      document.removeEventListener('touchstart', handleUserActivity);
-      document.removeEventListener('scroll', handleUserActivity);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('pagehide', handlePageHide);
     };
   }, [isAdmin, toast]);
 

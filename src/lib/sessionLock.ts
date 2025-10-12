@@ -30,16 +30,11 @@ export async function acquireGlobalSession(sessionId: string, ttlMs: number): Pr
     const last = data.lastHeartbeat?.toMillis?.() ?? 0;
     const expired = nowMs - last >= ttlMs;
 
-    if (expired) {
+    if (expired || data.sessionId === sessionId) {
       tx.set(ref, {
         sessionId,
         lastHeartbeat: FieldValue.serverTimestamp(),
       } as Partial<GlobalSessionDoc>);
-      return true;
-    }
-
-    if (data.sessionId === sessionId) {
-      tx.update(ref, { lastHeartbeat: FieldValue.serverTimestamp() });
       return true;
     }
 
