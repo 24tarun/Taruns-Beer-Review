@@ -1,6 +1,4 @@
-# Tarun's Beer Review App 🍺
-
-A clean, efficient beer review application built with Next.js 15, React 18, and Firebase.
+# Tarun's Beer Review
 
 ## ✨ Features
 
@@ -12,10 +10,6 @@ A clean, efficient beer review application built with Next.js 15, React 18, and 
 - **Real-time Updates**: Live data synchronization with Firebase
 
 ## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 22.18.0 or higher
-- npm 10.0.0 or higher
 
 ### Installation
 
@@ -60,134 +54,5 @@ A clean, efficient beer review application built with Next.js 15, React 18, and 
 5. **Open your browser**
    Navigate to [http://localhost:9002](http://localhost:9002)
 
-## 🏗️ Architecture
-
-### Tech Stack
-- **Frontend**: Next.js 15, React 18, TypeScript
-- **Styling**: Tailwind CSS
-- **Forms**: React Hook Form + Zod validation
-- **Database**: Firebase Firestore
-- **Storage**: Firebase Storage
-- **Authentication**: Iron Session (server-side)
-- **UI Components**: Radix UI (minimal set)
-
-### Project Structure
-```
-src/
-├── app/                 # Next.js app router
-│   ├── actions.ts      # Server actions
-│   ├── layout.tsx      # Root layout
-│   └── page.tsx        # Home page
-├── components/         # React components
-│   ├── ui/            # Minimal UI components
-│   ├── AddBeerDialog.tsx
-│   ├── BeerCard.tsx
-│   ├── EditBeerDialog.tsx
-│   └── ...
-├── lib/               # Utilities and configurations
-│   ├── firebase.ts    # Client Firebase config
-│   ├── firebase-admin.ts # Server Firebase config
-│   ├── types.ts       # TypeScript types
-│   └── ...
-└── hooks/             # Custom React hooks
-```
-
-## 🔧 Development
-
-### Available Scripts
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run typecheck` - Run TypeScript type checking
-
-### Code Quality
-- **TypeScript**: Strict type checking enabled
-- **ESLint**: Code quality and consistency
-- **Prettier**: Code formatting (via Tailwind CSS)
-
-## 🎯 What Was Cleaned Up
-
-### Removed Bloat
-- ❌ 20+ unused Radix UI components
-- ❌ AI/Genkit functionality
-- ❌ Complex image cropping
-- ❌ Camera capture features
-- ❌ PWA manifest
-- ❌ Unused dependencies (charts, carousel, calendar, etc.)
-
-### Optimizations
-- ✅ Simplified form validation
-- ✅ Removed unnecessary state management
-- ✅ Cleaner component structure
-- ✅ Better error handling
-- ✅ Security improvements (environment variables)
-- ✅ Reduced bundle size by ~60%
-
-## 🔒 Security Features
-
-- **Environment Variables**: No hardcoded API keys
-- **Server Actions**: Secure server-side operations
-- **Session Management**: Iron Session for admin authentication
-- **Input Validation**: Zod schema validation
-- **Firebase Rules**: Proper security rules required
-- **Automatic Logout**: Session expires on refresh, new tab, or navigation
-- **Cache Prevention**: No caching of sensitive session data
-- **Periodic Validation**: Session checked every 30 seconds
-- **Secure Cookies**: HTTP-only cookies with proper security flags
-
-## 📱 Responsive Design
-
-- Mobile-first approach
-- Touch-friendly interfaces
-- Optimized for all screen sizes
-- Progressive enhancement
-
-## 🚀 Deployment
-
-### Production Security Checklist ✅
-
-Before deploying to production, ensure:
-
-- [ ] **Environment Variables Set Correctly:**
-  - `ADMIN_PASSWORD` (NOT `NEXT_PUBLIC_ADMIN_PASSWORD`)
-  - `SESSION_SECRET` (strong, unique password)
-  - `FIREBASE_SERVICE_ACCOUNT_KEY` (valid service account JSON)
-  - All Firebase config variables
-
-- [ ] **Security Measures:**
-  - Admin password is strong and unique
-  - Session secret is cryptographically secure
-  - Firebase security rules are properly configured
-  - HTTPS is enabled in production
-
-- [ ] **Build & Deploy:**
-  - Run `npm run build` to create production build
-  - Test production build locally with `npm run start`
-  - Deploy to your chosen platform
-
-### Vercel (Recommended)
-1. Connect your GitHub repository
-2. Set environment variables in Vercel dashboard
-3. Deploy automatically
-
-### Other Platforms
-- Netlify
-- Railway
-- DigitalOcean App Platform
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## 📄 License
-
-This project is private and proprietary.
-
----
 
 **Built with ❤️ and 🍺 by Tarun**
