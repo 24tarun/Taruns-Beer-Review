@@ -1,4 +1,4 @@
-
+﻿
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -234,14 +234,14 @@ export function AddBeerDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" className="h-9 w-9 !border-transparent !bg-transparent rounded-full !text-muted-foreground hover:!bg-secondary hover:!text-foreground">
           <Plus />
           <span className="sr-only">Add Beer</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add a New Beer</DialogTitle>
+          <DialogTitle className="font-headline uppercase tracking-wide">Add A New Beer</DialogTitle>
           <DialogDescription>
             Fill in the details below to add a new beer to your collection.
           </DialogDescription>
@@ -249,7 +249,7 @@ export function AddBeerDialog() {
         
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Beer Name</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Beer Name</label>
             <Input 
               {...form.register('name')} 
               disabled={isSubmitting}
@@ -257,7 +257,7 @@ export function AddBeerDialog() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Location</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Location</label>
             <Input 
               {...form.register('location')} 
               disabled={isSubmitting}
@@ -266,7 +266,7 @@ export function AddBeerDialog() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tasting Date</label>
+              <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Tasting Date</label>
               <Input 
                 type="date" 
                 {...form.register('date')} 
@@ -279,7 +279,7 @@ export function AddBeerDialog() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Price</label>
+              <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Price</label>
               <Input 
                 type="number" 
                 step="0.01" 
@@ -290,16 +290,16 @@ export function AddBeerDialog() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Description</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Description</label>
             <textarea 
               {...form.register('description')} 
-              className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full"
               disabled={isSubmitting}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Rating</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Rating</label>
             <Input 
               type="number" 
               step="0.1" 
@@ -311,7 +311,7 @@ export function AddBeerDialog() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Image</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Image</label>
             <div className="flex items-center gap-2">
               <Input 
                 type="file" 
@@ -321,13 +321,13 @@ export function AddBeerDialog() {
                 ref={fileInputRef}
                 disabled={isSubmitting}
               />
-              <Button type="button" variant="outline" size="icon" disabled>
+              <Button type="button" variant="outline" size="icon" className="h-10 w-10" disabled>
                 <Camera className="h-4 w-4" />
               </Button>
             </div>
           </div>
 
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" size="lg" className="w-full font-mono uppercase tracking-wide" disabled={isSubmitting}>
             {isSubmitting ? 'Adding...' : 'Add Beer'}
           </Button>
         </form>
@@ -335,3 +335,4 @@ export function AddBeerDialog() {
     </Dialog>
   );
 }
+

@@ -8,8 +8,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, SessionData } from '@/lib/session';
 import { cookies } from 'next/headers';
-import { randomUUID } from 'crypto';
-import { acquireGlobalSession, isActiveGlobalSession, releaseGlobalSession } from '@/lib/sessionLock';
 
 async function verifySession() {
   const cookieStore = await cookies();
@@ -18,13 +16,6 @@ async function verifySession() {
   // Check if session exists and is admin
   if (!session.isAdmin) {
     throw new Error('Unauthorized');
-  }
-
-  // Verify this session is the active global session via Firestore lock
-  if (!session.sessionId || !(await isActiveGlobalSession(session.sessionId))) {
-    // This session is not the active one, destroy it
-    session.destroy();
-    throw new Error('Session conflict - another session is active');
   }
 }
 
@@ -35,33 +26,12 @@ export async function login(formData: FormData) {
   if (adminPassword && password === adminPassword) {
     const cookieStore = await cookies();
     const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
-    
-    // Generate unique session ID
-    const sessionId = randomUUID();
-    const ttlMs = 10 * 60 * 1000;
-    
-    // Try to acquire Firestore global session lock
-    const sessionAcquired = await acquireGlobalSession(sessionId, ttlMs);
-    
-    if (!sessionAcquired) {
-      // Another session is already active
-      return { 
-        success: false, 
-        error: 'Another admin session is already active. Please wait for it to expire or contact the administrator.' 
-      };
-    }
-    
-    // Set session with session ID
+
     session.isAdmin = true;
-    session.sessionId = sessionId;
     
     await session.save();
     revalidatePath('/');
-    
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`Admin login successful - Session ID: ${sessionId}`);
-    }
-    return { success: true, sessionId };
+    return { success: true };
   }
   
   return { success: false, error: 'Incorrect password' };
@@ -70,30 +40,11 @@ export async function login(formData: FormData) {
 export async function logout() {
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
-  
-  // Release Firestore global session lock if this was the active session
-  if (session.sessionId) {
-    try { await releaseGlobalSession(session.sessionId); } catch {}
-  }
-  
-  // Clear all session data
+
   session.isAdmin = false;
-  session.sessionId = undefined;
-  
-  // Destroy the session completely
   session.destroy();
   revalidatePath('/');
-  
-  // Also call the clear session API to ensure complete cleanup
-  try {
-    await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/clear-session`, {
-      method: 'POST',
-      cache: 'no-store'
-    });
-  } catch (error) {
-    console.error('Error calling clear session API:', error);
-  }
-  
+
   return { success: true };
 }
 

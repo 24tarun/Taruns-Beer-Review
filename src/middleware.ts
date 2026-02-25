@@ -12,10 +12,6 @@ function getClientKey(request: NextRequest): string {
 }
 
 function getLimits(pathname: string): { limit: number; windowMs: number } {
-  // Stricter limits for sensitive or frequently polled endpoints
-  if (pathname.startsWith('/api/emergency-clear-all')) return { limit: 5, windowMs: 60_000 };
-  if (pathname.startsWith('/api/check-session')) return { limit: 30, windowMs: 60_000 }; // ~1 every 2s
-  if (pathname.startsWith('/api/clear-session')) return { limit: 30, windowMs: 60_000 };
   // Default for other API routes
   if (pathname.startsWith('/api/')) return { limit: 100, windowMs: 60_000 };
   return { limit: 0, windowMs: 60_000 };
@@ -39,15 +35,6 @@ export function middleware(request: NextRequest) {
         return res;
       }
     }
-  }
-
-  // Add cache-busting headers for session-related routes
-  if (request.nextUrl.pathname.startsWith('/api/check-session')) {
-    const response = NextResponse.next();
-    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    response.headers.set('Pragma', 'no-cache');
-    response.headers.set('Expires', '0');
-    return response;
   }
 
   return NextResponse.next();

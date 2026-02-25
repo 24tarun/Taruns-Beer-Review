@@ -1,4 +1,4 @@
-
+﻿
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -27,24 +27,24 @@ export function Search() {
   }
 
   return (
-    <div className={cn("flex items-center justify-end transition-all duration-300", isExpanded ? "w-48" : "w-10")}>
+    <div className={cn("flex items-center justify-end transition-all duration-200", isExpanded ? "w-56" : "w-10")}>
       {isExpanded ? (
         <div className="relative w-full">
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/85" />
           <Input
             ref={inputRef}
             type="search"
-            placeholder="Search..."
+            placeholder="search beers..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onBlur={() => { if(!searchTerm) setIsExpanded(false) }}
-            className="w-full pl-9 pr-8"
+            className="h-9 w-full border-border/80 bg-background/85 pl-9 pr-8 text-xs sm:text-sm"
           />
           {searchTerm && (
              <Button
                 variant="ghost"
                 size="icon"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
+                className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
                 onClick={handleClear}
             >
                 <X className="h-4 w-4" />
@@ -56,6 +56,7 @@ export function Search() {
         <Button
           variant="ghost"
           size="icon"
+          className="h-9 w-9 !border-transparent !bg-transparent rounded-full !text-muted-foreground hover:!bg-secondary hover:!text-foreground"
           onClick={() => setIsExpanded(true)}
         >
           <SearchIcon />
@@ -65,3 +66,4 @@ export function Search() {
     </div>
   );
 }
+

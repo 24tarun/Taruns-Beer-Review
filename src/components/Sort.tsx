@@ -1,7 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useState } from 'react';
-import { ChevronDown, ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -40,17 +39,17 @@ export function Sort() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative h-9 w-9 !border-transparent !bg-transparent rounded-full !text-muted-foreground hover:!bg-secondary hover:!text-foreground">
           <ArrowUpDown className="h-4 w-4" />
           <span className="sr-only">Sort beers</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56 border-border/80 bg-card">
         {sortOptions.map((option) => (
           <DropdownMenuItem
             key={`${option.value}-${option.direction}`}
             onClick={() => setSortBy({ value: option.value, direction: option.direction })}
-            className={currentSortOption === option ? 'bg-accent' : ''}
+            className={currentSortOption === option ? 'bg-accent/60 text-accent-foreground' : 'text-muted-foreground'}
           >
             {option.label}
           </DropdownMenuItem>
@@ -59,3 +58,4 @@ export function Sort() {
     </DropdownMenu>
   );
 }
+

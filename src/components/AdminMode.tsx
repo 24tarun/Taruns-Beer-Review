@@ -1,7 +1,7 @@
-
+﻿
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Lock, Unlock, LogOut, Clock } from 'lucide-react';
+import { Lock, Unlock, LogOut } from 'lucide-react';
 import { AddBeerDialog } from './AddBeerDialog';
 import {
   DropdownMenu,
@@ -34,53 +34,15 @@ export default function AdminMode() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [sessionTimeLeft, setSessionTimeLeft] = useState<number | null>(null);
-  const sessionEndRef = useRef<number | null>(null);
 
   // Initialize loading state
   useEffect(() => {
     setIsLoading(false);
   }, []);
 
-  // Session countdown timer
-  useEffect(() => {
-    if (!isAdmin) {
-      setSessionTimeLeft(null);
-      return;
-    }
-
-    // Use server-provided expiry when available; fallback to 10 minutes from now
-    if (!sessionEndRef.current) {
-      sessionEndRef.current = Date.now() + (10 * 60 * 1000);
-    }
-
-    const updateCountdown = () => {
-      const now = Date.now();
-      const end = sessionEndRef.current ?? (now + 10 * 60 * 1000);
-      const timeLeft = Math.max(0, Math.floor((end - now) / 1000));
-      setSessionTimeLeft(timeLeft);
-    };
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-
-    return () => clearInterval(interval);
-  }, [isAdmin]);
-
-  // Show warning when session is about to expire (only once at 30 seconds)
-  useEffect(() => {
-    if (sessionTimeLeft === 30) {
-      toast({
-        variant: 'destructive',
-        title: 'Session Expiring Soon',
-        description: 'Your admin session will expire in 30 seconds. Please save your work.',
-      });
-    }
-  }, [sessionTimeLeft, toast]);
-
   if (isLoading) {
     return (
-      <Button variant="outline" disabled>
+      <Button variant="outline" disabled className="h-9 border-border/80">
         <Lock className="h-4 w-4 mr-2" />
         Loading...
       </Button>
@@ -109,53 +71,14 @@ export default function AdminMode() {
         setPassword('');
         toast({
           title: 'Admin Mode Enabled',
-          description: 'You can now add, edit, and delete beers. Session expires in 10 minutes. Only ONE session allowed globally.',
+          description: 'You can now add, edit, and delete beers.',
         });
       } else {
-        // Handle session conflict
-        if (result.error && result.error.includes('Another admin session is already active')) {
-          // Try to clear expired locks automatically
-          try {
-            const clearResponse = await fetch('/api/clear-expired-locks', { method: 'POST' });
-            const clearData = await clearResponse.json();
-            
-            if (clearData.cleared) {
-              // Lock was expired and cleared, try login again
-              toast({
-                title: 'Expired Lock Cleared',
-                description: 'An expired session was found and cleared. Please try logging in again.',
-              });
-            } else if (clearData.remainingSeconds) {
-              // Lock is still active
-              const minutes = Math.floor(clearData.remainingSeconds / 60);
-              const seconds = clearData.remainingSeconds % 60;
-              toast({
-                variant: 'destructive',
-                title: 'Session Conflict',
-                description: `Another admin session is active. It will expire in ${minutes}m ${seconds}s. Please wait or contact the administrator.`,
-              });
-            } else {
-              toast({
-                variant: 'destructive',
-                title: 'Session Conflict',
-                description: 'Another admin session is already active. Only ONE session is allowed globally.',
-              });
-            }
-          } catch (clearError) {
-            console.error('Error clearing expired locks:', clearError);
-            toast({
-              variant: 'destructive',
-              title: 'Session Conflict',
-              description: 'Another admin session is already active. Please wait for it to expire.',
-            });
-          }
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Login Failed',
-            description: result.error || 'Please try again.',
-          });
-        }
+        toast({
+          variant: 'destructive',
+          title: 'Login Failed',
+          description: result.error || 'Please try again.',
+        });
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -189,7 +112,7 @@ export default function AdminMode() {
     return (
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <AlertDialogTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" className="h-9 w-9 !border-transparent !bg-transparent rounded-full !text-muted-foreground hover:!bg-secondary hover:!text-foreground">
             <Lock className="h-4 w-4" />
             <span className="sr-only">Admin Login</span>
           </Button>
@@ -220,32 +143,19 @@ export default function AdminMode() {
     );
   }
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   return (
     <div className="flex items-center gap-2">
-      {sessionTimeLeft !== null && sessionTimeLeft > 0 && (
-        <div className="flex items-center gap-1 text-sm text-orange-600">
-          <Clock className="h-4 w-4" />
-          <span>{formatTime(sessionTimeLeft)}</span>
-        </div>
-      )}
-      
       {/* Place AddBeerDialog as a standalone control so it doesn't get unmounted by DropdownMenu */}
       <AddBeerDialog />
 
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" className="h-9 w-9 !border-transparent !bg-transparent rounded-full !text-muted-foreground hover:!bg-secondary hover:!text-foreground">
             <Unlock className="h-4 w-4" />
             <span className="sr-only">Admin Menu</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="border-border/80 bg-card">
           <DropdownMenuItem onClick={handleLogout}>
             <LogOut className="h-4 w-4 mr-2" />
             Logout
@@ -255,3 +165,4 @@ export default function AdminMode() {
     </div>
   );
 }
+

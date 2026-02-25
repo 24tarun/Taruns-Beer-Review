@@ -41,11 +41,11 @@ export function BeerActions({ beer }: { beer: Beer }) {
   };
 
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1 rounded-sm border border-border/70 bg-background/80 p-1 backdrop-blur-sm">
       <EditBeerDialog beer={beer} />
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="destructive" size="icon">
+          <Button variant="destructive" size="icon" className="h-8 w-8">
             <Trash2 className="h-4 w-4" />
             <span className="sr-only">Delete</span>
           </Button>

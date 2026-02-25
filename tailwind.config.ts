@@ -1,5 +1,4 @@
 import type {Config} from 'tailwindcss';
-import {Alegreya} from 'next/font/google';
 
 export default {
   darkMode: ['class'],
@@ -19,6 +18,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['var(--font-sans)', 'sans-serif'],
+        mono: ['var(--font-sans)', 'sans-serif'],
         headline: ['var(--font-sans)', 'sans-serif'],
       },
       colors: {

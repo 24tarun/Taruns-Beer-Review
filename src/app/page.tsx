@@ -1,5 +1,4 @@
-
-'use client';
+﻿'use client';
 
 import { useMemo } from 'react';
 import type { Beer } from '@/lib/types';
@@ -10,7 +9,6 @@ export default function Home() {
   const { beers, searchTerm, sortBy, loading } = useBeer();
 
   const filteredAndSortedBeers = useMemo(() => {
-    // First filter by search term
     let filtered = beers;
     if (searchTerm.trim()) {
       const lowercasedFilter = searchTerm.toLowerCase();
@@ -21,9 +19,7 @@ export default function Home() {
       );
     }
 
-    // Then sort the filtered results
     return filtered.sort((a, b) => {
-      // Prioritize search relevance if a search term is active
       if (searchTerm.trim()) {
         const lowercasedFilter = searchTerm.toLowerCase();
         const aName = (a.name || '').toLowerCase();
@@ -33,16 +29,14 @@ export default function Home() {
         const bScore = bName.startsWith(lowercasedFilter) ? 2 : bName.includes(lowercasedFilter) ? 1 : 0;
 
         if (aScore !== bScore) {
-          return bScore - aScore; // Higher score comes first
+          return bScore - aScore;
         }
       }
 
-      // Fallback to user-selected sorting
       const { value, direction } = sortBy;
       let aValue: any = a[value as keyof Beer];
       let bValue: any = b[value as keyof Beer];
 
-      // Handle special cases
       if (value === 'createdAt') {
         aValue = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         bValue = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -53,36 +47,38 @@ export default function Home() {
         aValue = Number(aValue) || 0;
         bValue = Number(bValue) || 0;
       } else {
-        // For string values (name, brewery, location)
         aValue = String(aValue || '').toLowerCase();
         bValue = String(bValue || '').toLowerCase();
       }
 
       if (direction === 'asc') {
         return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
-      } else {
-        return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
       }
+
+      return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
     });
   }, [searchTerm, beers, sortBy]);
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main className="mx-auto min-h-screen w-full max-w-[600px]">
       {loading ? (
-        <div className="text-center py-16">
-          <p className="text-xl text-muted-foreground">Loading beers...</p>
+        <div className="py-16 text-center">
+          <p className="text-base text-muted-foreground sm:text-lg">Loading beers...</p>
         </div>
       ) : filteredAndSortedBeers.length > 0 ? (
-        <div className="flex flex-col items-center gap-8 max-w-2xl mx-auto">
+        <div>
           {filteredAndSortedBeers.map((beer) => (
             <BeerCard key={beer.id} beer={beer} />
           ))}
+          <div className="flex h-20 items-center justify-center">
+            <p className="text-sm font-medium italic text-muted-foreground">End of Feed</p>
+          </div>
         </div>
       ) : (
-        <div className="text-center py-16">
-          <p className="text-xl text-muted-foreground">No beers found. Try a different search!</p>
+        <div className="py-16 text-center">
+          <p className="text-base text-muted-foreground sm:text-lg">No beers found. Try a different search.</p>
         </div>
       )}
-    </div>
+    </main>
   );
 }

@@ -133,27 +133,27 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" className="h-8 w-8">
           <Pencil />
           <span className="sr-only">Edit Beer</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Beer</DialogTitle>
+          <DialogTitle className="font-headline uppercase tracking-wide">Edit Beer</DialogTitle>
           <DialogDescription>Update any details you want. All fields are optional!</DialogDescription>
         </DialogHeader>
         
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Beer Name</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Beer Name</label>
             <Input 
               {...form.register('name')} 
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Location</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Location</label>
             <Input 
               {...form.register('location')} 
             />
@@ -161,7 +161,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tasting Date</label>
+              <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Tasting Date</label>
               <Input 
                 type="date" 
                 {...form.register('date')} 
@@ -173,7 +173,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Price</label>
+              <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Price</label>
               <Input 
                 type="number" 
                 step="0.01" 
@@ -183,15 +183,15 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Description</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Description</label>
             <textarea 
               {...form.register('description')} 
-              className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Rating</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Rating</label>
             <Input 
               type="number" 
               step="0.1" 
@@ -202,7 +202,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">New Image</label>
+            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">New Image</label>
             <div className="flex items-center gap-2">
               <Input 
                 type="file" 
@@ -210,7 +210,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
                 className="flex-grow" 
                 onChange={handleFileChange}
               />
-              <Button type="button" variant="outline" size="icon" disabled>
+              <Button type="button" variant="outline" size="icon" className="h-10 w-10" disabled>
                 <Camera className="h-4 w-4" />
               </Button>
             </div>
@@ -219,7 +219,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
             </p>
           </div>
 
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" size="lg" className="w-full font-mono uppercase tracking-wide" disabled={isSubmitting}>
             {isSubmitting ? 'Updating...' : 'Update Beer'}
           </Button>
         </form>

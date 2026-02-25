@@ -46,78 +46,11 @@ function sanitizeFirestoreData(data: any): any {
 
 export function BeerProvider({ children, initialIsAdmin = false }: { children: ReactNode, initialIsAdmin?: boolean }) {
   const [beers, setBeers] = useState<Beer[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false); // Always start as false
+  const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<{ value: string; direction: 'asc' | 'desc' }>({ value: 'createdAt', direction: 'desc' });
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-
-  // Check session status periodically and manage global timeout
-  useEffect(() => {
-    let sessionTimeout: NodeJS.Timeout | undefined;
-
-    const checkSession = async () => {
-      try {
-        const response = await fetch('/api/check-session', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Session check failed');
-
-        const data = await response.json();
-        const currentlyAdmin = data.isAdmin || false;
-
-        if (isAdmin && !currentlyAdmin) {
-          toast({ variant: 'destructive', title: 'Session Terminated', description: 'Your admin session has ended.' });
-        }
-        setIsAdmin(currentlyAdmin);
-
-        // Only manage timeout if currently admin
-        if (currentlyAdmin && data.expiresAt) {
-          if (sessionTimeout) clearTimeout(sessionTimeout);
-          const remainingTime = data.expiresAt - data.serverTime;
-          if (remainingTime > 0) {
-            sessionTimeout = setTimeout(() => window.location.reload(), remainingTime);
-          }
-        } else if (sessionTimeout) {
-          clearTimeout(sessionTimeout);
-          sessionTimeout = undefined;
-        }
-      } catch (error) {
-        console.error('Session check failed:', error);
-        setIsAdmin(false);
-      }
-    };
-
-    // Clear any expired locks on mount
-    fetch('/api/clear-expired-locks', { method: 'POST' }).catch(() => {});
-    
-    checkSession(); // Initial check
-    const interval = setInterval(checkSession, 30 * 1000); // Check every 30 seconds
-
-    // Handle tab close - release the global lock
-    const handleBeforeUnload = () => {
-      if (isAdmin) {
-        // Use sendBeacon with a simple empty body
-        // The endpoint will read the session from cookies
-        navigator.sendBeacon('/api/logout');
-      }
-    };
-
-    // Also handle visibility change (when tab becomes hidden)
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && isAdmin) {
-        navigator.sendBeacon('/api/logout');
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      clearInterval(interval);
-      if (sessionTimeout) clearTimeout(sessionTimeout);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [isAdmin, toast]);
 
   useEffect(() => {
     const q = query(beersCollectionRef, orderBy('date', 'desc'));
