@@ -23,7 +23,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
     <article className="relative border-b border-border p-4 transition-colors">
       <div className="flex flex-col gap-4">
         {isAdmin && (
-          <div className="absolute right-6 top-6 z-20 opacity-0 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100">
+          <div className="absolute right-6 top-6 z-30 opacity-100">
             <BeerActions beer={beer} />
           </div>
         )}

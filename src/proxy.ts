@@ -12,12 +12,11 @@ function getClientKey(request: NextRequest): string {
 }
 
 function getLimits(pathname: string): { limit: number; windowMs: number } {
-  // Default for other API routes
   if (pathname.startsWith('/api/')) return { limit: 100, windowMs: 60_000 };
   return { limit: 0, windowMs: 60_000 };
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // Apply simple per-IP rate limiting for API routes
   const { limit, windowMs } = getLimits(request.nextUrl.pathname);
   if (limit > 0) {
@@ -41,7 +40,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/api/:path*',
-  ],
+  matcher: ['/api/:path*'],
 };
