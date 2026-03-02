@@ -83,6 +83,16 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
           }
         }
       }
+      if (processedFile.size > maxSizeBytes) {
+        toast({
+          variant: "destructive",
+          title: "Image Too Large",
+          description: "Please upload an image smaller than 4MB.",
+        });
+        form.setValue('image', undefined);
+        e.target.value = '';
+        return;
+      }
       form.setValue('image', processedFile);
     }
   };
@@ -120,10 +130,11 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
       setOpen(false);
     } catch (error) {
       console.error("Failed to update beer:", error);
+      const errorMessage = error instanceof Error ? error.message : "Could not update beer. Please try again.";
       toast({
         variant: "destructive",
         title: "Update Failed",
-        description: "Could not update beer. Please try again.",
+        description: errorMessage,
       });
     } finally {
       setIsSubmitting(false);

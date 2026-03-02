@@ -123,11 +123,46 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
   }
 }
 
+function parseJsonFormField<T>(formData: FormData, fieldName: string): T {
+  const raw = formData.get(fieldName);
+  if (typeof raw !== 'string') {
+    throw new Error(`Missing or invalid ${fieldName}.`);
+  }
+
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error(`Invalid JSON in ${fieldName}.`);
+  }
+}
+
+function getUploadedImage(formData: FormData): File | null {
+  const imageValue = formData.get('image');
+  if (!imageValue) {
+    return null;
+  }
+  if (typeof imageValue === 'string') {
+    throw new Error('Invalid image payload.');
+  }
+  if (imageValue.size === 0) {
+    return null;
+  }
+  return imageValue;
+}
+
 export async function addBeerAction(
-  beerData: Omit<Beer, 'id' | 'imageUrl' | 'imagePath' | 'rating' | 'price'> & { rating: number; price: number },
-  imageArrayBuffer?: ArrayBuffer
+  formData: FormData
 ) {
   await verifySession();
+  const parsedBeerData = parseJsonFormField<Omit<Beer, 'id' | 'imageUrl' | 'imagePath' | 'rating' | 'price'> & { rating: number; price: number }>(
+    formData,
+    'beerData'
+  );
+  const beerData = {
+    ...parsedBeerData,
+    rating: Number(parsedBeerData.rating),
+    price: Number(parsedBeerData.price),
+  };
 
   // Enforce rating bounds
   if (typeof beerData.rating !== 'number' || beerData.rating < 0 || beerData.rating > 10) {
@@ -136,9 +171,11 @@ export async function addBeerAction(
 
   let imageUrl: string;
   let imagePath: string | null = null;
+  const imageFile = getUploadedImage(formData);
 
-  if (imageArrayBuffer) {
+  if (imageFile) {
     try {
+      const imageArrayBuffer = await imageFile.arrayBuffer();
       const imageBuffer = Buffer.from(imageArrayBuffer);
       imagePath = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
       imageUrl = await uploadImage(imageBuffer, imagePath);
@@ -165,10 +202,16 @@ export async function addBeerAction(
 }
 
 export async function updateBeerAction(
-  updatedBeer: Beer,
-  imageArrayBuffer?: ArrayBuffer
+  formData: FormData
 ) {
   await verifySession();
+  const parsedUpdatedBeer = parseJsonFormField<Beer>(formData, 'updatedBeer');
+  const updatedBeer = {
+    ...parsedUpdatedBeer,
+    rating: Number(parsedUpdatedBeer.rating),
+    price: Number(parsedUpdatedBeer.price),
+  };
+  const imageFile = getUploadedImage(formData);
 
   // Enforce rating bounds
   if (typeof updatedBeer.rating !== 'number' || updatedBeer.rating < 0 || updatedBeer.rating > 10) {
@@ -181,7 +224,7 @@ export async function updateBeerAction(
   const { id } = updatedBeer;
   const beerData = sanitizedBeer;
 
-  if (imageArrayBuffer) {
+  if (imageFile) {
     // Delete old image if it exists and a new one is uploaded
     if (sanitizedBeer.imagePath) {
       try {
@@ -198,6 +241,7 @@ export async function updateBeerAction(
         console.error('Error deleting old image:', error);
       }
     }
+    const imageArrayBuffer = await imageFile.arrayBuffer();
     const imageBuffer = Buffer.from(imageArrayBuffer);
     imagePath = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.webp`;
     imageUrl = await uploadImage(imageBuffer, imagePath);

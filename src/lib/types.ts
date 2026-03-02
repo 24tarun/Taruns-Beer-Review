@@ -7,6 +7,6 @@ export interface Beer {
   rating: number; // out of 10
   imageUrl: string;
   imagePath?: string | null;
-  location: string;
+  location?: string;
   createdAt?: any;
 }

@@ -13,7 +13,7 @@ import { compressImage } from '@/lib/utils';
 
 type BeerFormValues = {
   name: string;
-  location: string;
+  location?: string;
   date: string;
   price: number;
   description: string;
@@ -109,6 +109,19 @@ export function AddBeerDialog() {
           }
         }
       }
+
+      if (processedFile.size > maxSizeBytes) {
+        toast({
+          variant: "destructive",
+          title: "Image Too Large",
+          description: "Please upload an image smaller than 4MB.",
+        });
+        form.setValue('image', undefined);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
       
       form.setValue('image', processedFile);
     }
@@ -129,15 +142,6 @@ export function AddBeerDialog() {
       return;
     }
     
-    if (!data.location?.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Location is required.",
-      });
-      return;
-    }
-    
     if (!data.date) {
       toast({
         variant: "destructive",
@@ -153,7 +157,7 @@ export function AddBeerDialog() {
       // Ensure we have clean data
       const beerPayload = {
         name: data.name.trim(),
-        location: data.location.trim(),
+        location: data.location?.trim() || undefined,
         date: data.date,
         price: data.price || 0,
         description: data.description?.trim() || '',
@@ -194,10 +198,11 @@ export function AddBeerDialog() {
       }, 100);
     } catch (error) {
       console.error("Failed to add beer:", error);
+      const errorMessage = error instanceof Error ? error.message : "Could not add beer. Please try again.";
       toast({
         variant: "destructive",
         title: "Upload Failed",
-        description: "Could not add beer. Please try again.",
+        description: errorMessage,
       });
     } finally {
       setIsSubmitting(false);
