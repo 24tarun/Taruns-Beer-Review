@@ -42,10 +42,10 @@ export function BeerCard({ beer }: { beer: Beer }) {
 
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold text-foreground">{beer.name}</h2>
+            <div className="min-w-0">
+              <h2 className="break-words text-xl font-bold text-foreground">{beer.name}</h2>
               <p className="text-sm font-semibold text-primary">
-                {formattedDate} • ${typeof beer.price === 'number' && !isNaN(beer.price) ? beer.price.toFixed(2) : '0.00'}
+                {formattedDate}
               </p>
             </div>
             <div className="rounded-full bg-primary/10 px-3 py-1">
@@ -55,7 +55,7 @@ export function BeerCard({ beer }: { beer: Beer }) {
             </div>
           </div>
 
-          <p className="leading-relaxed text-muted-foreground">{beer.description}</p>
+          <p className="break-words leading-relaxed text-muted-foreground">{beer.description}</p>
         </div>
       </div>
     </article>

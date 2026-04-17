@@ -12,7 +12,7 @@ import { Pencil, Camera } from 'lucide-react';
 import type { Beer } from '@/lib/types';
 import { useState } from 'react';
 import { useBeer } from '@/lib/BeerContext';
-import { compressImage } from '@/lib/utils';
+import { processImageForUpload } from '@/lib/utils';
 
 const beerFormSchema = z.object({
   name: z.string().optional(),
@@ -51,49 +51,20 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      let processedFile = file;
-      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
-      
-      // Aggressively compress if needed
-      if (file.size > maxSizeBytes) {
-        try {
-          // Try 4MB first
-          processedFile = await compressImage(file, 4);
-        } catch (error) {
-          console.error('Compression at 4MB failed, trying 2MB:', error);
-          try {
-            // If that fails, try 2MB
-            processedFile = await compressImage(file, 2);
-          } catch (error2) {
-            console.error('Compression at 2MB failed, trying 1MB:', error2);
-            try {
-              // If that fails, try 1MB
-              processedFile = await compressImage(file, 1);
-            } catch (error3) {
-              console.error('Compression at 1MB failed, trying 0.5MB:', error3);
-              try {
-                // Last resort: 0.5MB
-                processedFile = await compressImage(file, 0.5);
-              } catch (error4) {
-                console.error('All compression attempts failed, using original:', error4);
-                // Absolute last resort: use original file
-                processedFile = file;
-              }
-            }
-          }
-        }
-      }
-      if (processedFile.size > maxSizeBytes) {
+      try {
+        const processedFile = await processImageForUpload(file, 4);
+        form.setValue('image', processedFile);
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Could not process this image.';
         toast({
           variant: "destructive",
-          title: "Image Too Large",
-          description: "Please upload an image smaller than 4MB.",
+          title: "Image Processing Failed",
+          description: errorMessage,
         });
         form.setValue('image', undefined);
         e.target.value = '';
-        return;
       }
-      form.setValue('image', processedFile);
     }
   };
 
@@ -217,7 +188,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
             <div className="flex items-center gap-2">
               <Input 
                 type="file" 
-                accept="image/*" 
+                accept="image/*,.heic,.heif" 
                 className="flex-grow" 
                 onChange={handleFileChange}
               />

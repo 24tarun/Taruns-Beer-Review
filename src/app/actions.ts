@@ -94,7 +94,7 @@ async function getDownloadURL(path: string): Promise<string> {
   }
 }
 
-async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<string> {
+async function uploadImage(imageBuffer: Buffer, fileName: string, contentType: string): Promise<string> {
   const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!bucket) {
     throw new Error('Storage bucket not configured. Please check NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET environment variable.');
@@ -112,7 +112,7 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
     
     await file.save(imageBuffer, {
       metadata: {
-        contentType: 'image/webp',
+        contentType,
       },
     });
     
@@ -121,6 +121,28 @@ async function uploadImage(imageBuffer: Buffer, fileName: string): Promise<strin
     console.error('Error uploading image:', error);
     throw new Error(`Failed to upload image: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+function getFileExtension(fileName: string, mimeType: string): string {
+  const normalizedMime = mimeType.toLowerCase();
+  const mimeExtensionMap: Record<string, string> = {
+    'image/webp': 'webp',
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/gif': 'gif',
+    'image/avif': 'avif',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
+  };
+
+  const mapped = mimeExtensionMap[normalizedMime];
+  if (mapped) {
+    return mapped;
+  }
+
+  const rawExt = fileName.split('.').pop()?.toLowerCase() || '';
+  const safeExt = rawExt.replace(/[^a-z0-9]/g, '');
+  return safeExt || 'bin';
 }
 
 function parseJsonFormField<T>(formData: FormData, fieldName: string): T {
@@ -154,14 +176,18 @@ export async function addBeerAction(
   formData: FormData
 ) {
   await verifySession();
-  const parsedBeerData = parseJsonFormField<Omit<Beer, 'id' | 'imageUrl' | 'imagePath' | 'rating' | 'price'> & { rating: number; price: number }>(
+  const parsedBeerData = parseJsonFormField<Omit<Beer, 'id' | 'imageUrl' | 'imagePath' | 'rating' | 'price'> & { rating: number; price?: number }>(
     formData,
     'beerData'
   );
+  const { rating, price, ...restBeerData } = parsedBeerData;
+  const parsedRating = Number(rating);
+  const parsedPrice = Number(price);
+
   const beerData = {
-    ...parsedBeerData,
-    rating: Number(parsedBeerData.rating),
-    price: Number(parsedBeerData.price),
+    ...restBeerData,
+    rating: parsedRating,
+    ...(Number.isFinite(parsedPrice) ? { price: parsedPrice } : {}),
   };
 
   // Enforce rating bounds
@@ -177,8 +203,10 @@ export async function addBeerAction(
     try {
       const imageArrayBuffer = await imageFile.arrayBuffer();
       const imageBuffer = Buffer.from(imageArrayBuffer);
-      imagePath = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.webp`;
-      imageUrl = await uploadImage(imageBuffer, imagePath);
+      const contentType = imageFile.type || 'application/octet-stream';
+      const extension = getFileExtension(imageFile.name, contentType);
+      imagePath = `beers/${Date.now()}_${beerData.name.replace(/\s+/g, '_')}.${extension}`;
+      imageUrl = await uploadImage(imageBuffer, imagePath, contentType);
     } catch (error) {
       throw new Error(`Image upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -206,10 +234,11 @@ export async function updateBeerAction(
 ) {
   await verifySession();
   const parsedUpdatedBeer = parseJsonFormField<Beer>(formData, 'updatedBeer');
+  const parsedPrice = Number(parsedUpdatedBeer.price);
   const updatedBeer = {
     ...parsedUpdatedBeer,
     rating: Number(parsedUpdatedBeer.rating),
-    price: Number(parsedUpdatedBeer.price),
+    ...(Number.isFinite(parsedPrice) ? { price: parsedPrice } : {}),
   };
   const imageFile = getUploadedImage(formData);
 
@@ -243,8 +272,10 @@ export async function updateBeerAction(
     }
     const imageArrayBuffer = await imageFile.arrayBuffer();
     const imageBuffer = Buffer.from(imageArrayBuffer);
-    imagePath = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.webp`;
-    imageUrl = await uploadImage(imageBuffer, imagePath);
+    const contentType = imageFile.type || 'application/octet-stream';
+    const extension = getFileExtension(imageFile.name, contentType);
+    imagePath = `beers/${Date.now()}_${sanitizedBeer.name.replace(/\s+/g, '_')}.${extension}`;
+    imageUrl = await uploadImage(imageBuffer, imagePath, contentType);
   }
 
   // Create update object without undefined values

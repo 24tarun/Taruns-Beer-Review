@@ -80,7 +80,7 @@ export function BeerProvider({ children, initialIsAdmin = false }: { children: R
     return () => unsubscribe();
   }, [toast]);
 
-  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price: number }, imageFile?: File) => {
+  const addBeer = async (beerData: Omit<Beer, 'id' | 'imageUrl' | 'rating' | 'price'> & { rating: number; price?: number }, imageFile?: File) => {
     try {
       const formData = new FormData();
       formData.set('beerData', JSON.stringify(beerData));

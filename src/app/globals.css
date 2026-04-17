@@ -68,6 +68,9 @@ input[type="search"]::-webkit-search-results-decoration {
   html,
   body {
     min-height: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   body {
     /* stylelint-disable-next-line at-rule-no-unknown */

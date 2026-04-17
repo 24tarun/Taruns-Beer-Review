@@ -9,13 +9,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Plus, Camera } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useBeer } from '@/lib/BeerContext';
-import { compressImage } from '@/lib/utils';
+import { processImageForUpload } from '@/lib/utils';
 
 type BeerFormValues = {
   name: string;
   location?: string;
   date: string;
-  price: number;
+  price?: number;
   description: string;
   rating: number;
   image?: File;
@@ -33,7 +33,7 @@ export function AddBeerDialog() {
       name: '',
       location: '',
       date: new Date().toISOString().split('T')[0],
-      price: 0,
+      price: undefined,
       description: '',
       rating: 5,
     },
@@ -58,7 +58,7 @@ export function AddBeerDialog() {
         name: '',
         location: '',
         date: new Date().toISOString().split('T')[0],
-        price: 0,
+        price: undefined,
         description: '',
         rating: 5,
         image: undefined,
@@ -77,53 +77,22 @@ export function AddBeerDialog() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      let processedFile = file;
-      const maxSizeBytes = 4 * 1024 * 1024; // 4MB
-      
-      // Aggressively compress if needed - NEVER fail, ALWAYS accept the image
-      if (file.size > maxSizeBytes) {
-        try {
-          // Try 4MB first
-          processedFile = await compressImage(file, 4);
-        } catch (error) {
-          console.error('Compression at 4MB failed, trying 2MB:', error);
-          try {
-            // If that fails, try 2MB
-            processedFile = await compressImage(file, 2);
-          } catch (error2) {
-            console.error('Compression at 2MB failed, trying 1MB:', error2);
-            try {
-              // If that fails, try 1MB
-              processedFile = await compressImage(file, 1);
-            } catch (error3) {
-              console.error('Compression at 1MB failed, trying 0.5MB:', error3);
-              try {
-                // Last resort: 0.5MB
-                processedFile = await compressImage(file, 0.5);
-              } catch (error4) {
-                console.error('All compression attempts failed, using original:', error4);
-                // Absolute last resort: use original file and let the server handle it
-                processedFile = file;
-              }
-            }
-          }
-        }
-      }
-
-      if (processedFile.size > maxSizeBytes) {
+      try {
+        const processedFile = await processImageForUpload(file, 4);
+        form.setValue('image', processedFile);
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Could not process this image.';
         toast({
           variant: "destructive",
-          title: "Image Too Large",
-          description: "Please upload an image smaller than 4MB.",
+          title: "Image Processing Failed",
+          description: errorMessage,
         });
         form.setValue('image', undefined);
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
-        return;
       }
-      
-      form.setValue('image', processedFile);
     }
   };
 
@@ -154,14 +123,16 @@ export function AddBeerDialog() {
     setIsSubmitting(true);
     
     try {
+      const parsedPrice = Number(data.price);
+
       // Ensure we have clean data
       const beerPayload = {
         name: data.name.trim(),
         location: data.location?.trim() || undefined,
         date: data.date,
-        price: data.price || 0,
         description: data.description?.trim() || '',
         rating: Number(data.rating) || 5,
+        ...(Number.isFinite(parsedPrice) ? { price: parsedPrice } : {}),
       };
       
       // Get the current image file from the form
@@ -179,7 +150,7 @@ export function AddBeerDialog() {
         name: '',
         location: '',
         date: new Date().toISOString().split('T')[0],
-        price: 0,
+        price: undefined,
         description: '',
         rating: 5,
         image: undefined,
@@ -262,12 +233,13 @@ export function AddBeerDialog() {
           </div>
 
           <div className="space-y-2">
-            <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Location</label>
-            <Input 
-              {...form.register('location')} 
-              disabled={isSubmitting}
-            />
-          </div>
+              <label className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Location</label>
+              <Input 
+                {...form.register('location')} 
+                placeholder="Optional"
+                disabled={isSubmitting}
+              />
+            </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -288,7 +260,10 @@ export function AddBeerDialog() {
               <Input 
                 type="number" 
                 step="0.01" 
-                {...form.register('price')} 
+                placeholder="Optional"
+                {...form.register('price', {
+                  setValueAs: (value) => value === '' ? undefined : Number(value),
+                })} 
                 disabled={isSubmitting}
               />
             </div>
@@ -320,7 +295,7 @@ export function AddBeerDialog() {
             <div className="flex items-center gap-2">
               <Input 
                 type="file" 
-                accept="image/*" 
+                accept="image/*,.heic,.heif" 
                 className="flex-grow" 
                 onChange={handleFileChange}
                 ref={fileInputRef}
@@ -340,4 +315,3 @@ export function AddBeerDialog() {
     </Dialog>
   );
 }
-

@@ -27,7 +27,12 @@ export function Search() {
   }
 
   return (
-    <div className={cn("flex items-center justify-end transition-all duration-200", isExpanded ? "w-56" : "w-10")}>
+    <div
+      className={cn(
+        "flex items-center justify-end transition-all duration-200",
+        isExpanded ? "w-[36vw] min-w-24 max-w-40 sm:w-56 sm:max-w-56" : "w-10"
+      )}
+    >
       {isExpanded ? (
         <div className="relative w-full">
           <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/85" />
@@ -66,4 +71,3 @@ export function Search() {
     </div>
   );
 }
-
