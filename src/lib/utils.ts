@@ -80,39 +80,29 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: numb
   });
 }
 
-// Normalize uploaded images to webp and enforce max size.
+// Preserve supported small photos and compress larger photos without resizing.
 export async function processImageForUpload(file: File, maxSizeMB: number = 4): Promise<File> {
-  if (!file.type.startsWith('image/')) {
+  const isHeic = isHeicLike(file);
+  if (!file.type.startsWith('image/') && !isHeic) {
     throw new Error('Please upload a valid image file.');
   }
 
   const maxSizeBytes = maxSizeMB * 1024 * 1024;
   const outputMime = 'image/webp';
-  const outputName = `${getBaseName(file.name)}.webp`;
 
-  let sourceFile = file;
   let image: HTMLImageElement;
   try {
-    image = await loadImageFile(sourceFile);
+    image = await loadImageFile(file);
   } catch {
-    // If this is HEIC/HEIF, try browser-side conversion to JPEG first.
-    if (isHeicLike(sourceFile)) {
-      const convertedFile = await convertHeicToJpeg(sourceFile);
-      if (convertedFile) {
-        sourceFile = convertedFile;
-        image = await loadImageFile(sourceFile);
-      } else if (sourceFile.size <= maxSizeBytes) {
-        // Last resort: keep original bytes if we could not convert.
-        return sourceFile;
-      } else {
-        throw new Error(`Could not convert this HEIC image below ${maxSizeMB}MB.`);
-      }
-    } else if (sourceFile.size <= maxSizeBytes) {
-      // Unknown format but size is acceptable: allow upload as-is.
-      return sourceFile;
-    } else {
-      throw new Error(`This format could not be converted below ${maxSizeMB}MB.`);
+    const convertedFile = isHeic ? await convertHeicToJpeg(file) : null;
+    if (!convertedFile) {
+      throw new Error('Could not open this photo. Try a JPEG, PNG, or WebP image.');
     }
+    image = await loadImageFile(convertedFile);
+  }
+
+  if (file.size <= maxSizeBytes && /^(image\/jpeg|image\/png|image\/webp|image\/gif|image\/avif)$/i.test(file.type) && !isHeic) {
+    return file;
   }
 
   const canvas = document.createElement('canvas');
@@ -121,32 +111,39 @@ export async function processImageForUpload(file: File, maxSizeMB: number = 4): 
     throw new Error('Could not prepare image for upload.');
   }
 
-  let width = image.naturalWidth || image.width;
-  let height = image.naturalHeight || image.height;
-  let quality = 0.9;
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  // Quality-only compression: keep the original dimensions and full frame.
+  // Find the highest WebP quality that fits under the upload target.
+  canvas.width = width;
+  canvas.height = height;
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(image, 0, 0, width, height);
 
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    canvas.width = width;
-    canvas.height = height;
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(image, 0, 0, width, height);
-
-    const blob = await canvasToBlob(canvas, outputMime, quality);
-    if (blob.size <= maxSizeBytes) {
-      return new File([blob], outputName, {
-        type: outputMime,
-        lastModified: Date.now(),
-      });
+  let high = 0.95;
+  let bestBlob = await canvasToBlob(canvas, outputMime, high);
+  if (bestBlob.size > maxSizeBytes) {
+    let low = 0.01;
+    bestBlob = await canvasToBlob(canvas, outputMime, low);
+    if (bestBlob.size > maxSizeBytes) {
+      throw new Error(`This photo cannot fit within ${maxSizeMB} MB. Choose a smaller image.`);
     }
 
-    if (quality > 0.4) {
-      quality -= 0.1;
-    } else {
-      width = Math.max(400, Math.floor(width * 0.85));
-      height = Math.max(400, Math.floor(height * 0.85));
-      quality = 0.85;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const quality = (low + high) / 2;
+      const blob = await canvasToBlob(canvas, outputMime, quality);
+      if (blob.size <= maxSizeBytes) {
+        bestBlob = blob;
+        low = quality;
+      } else {
+        high = quality;
+      }
     }
   }
 
-  throw new Error(`Image is too large. Please choose one below ${maxSizeMB}MB.`);
+  const extension = bestBlob.type === outputMime ? 'webp' : 'png';
+  return new File([bestBlob], `${getBaseName(file.name)}.${extension}`, {
+    type: bestBlob.type,
+    lastModified: Date.now(),
+  });
 }

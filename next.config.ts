@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: '4mb',
+      // Allow a 4 MiB photo plus the multipart form and review fields.
+      bodySizeLimit: '5mb',
     },
   },
   serverExternalPackages: ['@google-cloud/storage'],

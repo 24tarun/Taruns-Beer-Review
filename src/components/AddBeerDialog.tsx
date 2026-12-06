@@ -18,7 +18,6 @@ type BeerFormValues = {
   price?: number;
   description: string;
   rating: number;
-  image?: File;
 };
 
 export function AddBeerDialog() {
@@ -26,6 +25,8 @@ export function AddBeerDialog() {
   const { addBeer } = useBeer();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File>();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<BeerFormValues>({
@@ -52,6 +53,7 @@ export function AddBeerDialog() {
 
   // Reset form when dialog opens/closes
   const handleOpenChange = (newOpen: boolean) => {
+    if (isProcessingImage || isSubmitting) return;
     if (newOpen) {
       // Reset form to default values
       const defaultValues = {
@@ -61,10 +63,11 @@ export function AddBeerDialog() {
         price: undefined,
         description: '',
         rating: 5,
-        image: undefined,
       };
       
       form.reset(defaultValues);
+      setSelectedImage(undefined);
+      setIsProcessingImage(false);
       
       // Clear file input
       if (fileInputRef.current) {
@@ -77,9 +80,11 @@ export function AddBeerDialog() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setIsProcessingImage(true);
+      setSelectedImage(undefined);
       try {
         const processedFile = await processImageForUpload(file, 4);
-        form.setValue('image', processedFile);
+        setSelectedImage(processedFile);
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : 'Could not process this image.';
@@ -88,16 +93,17 @@ export function AddBeerDialog() {
           title: "Image Processing Failed",
           description: errorMessage,
         });
-        form.setValue('image', undefined);
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
+      } finally {
+        setIsProcessingImage(false);
       }
     }
   };
 
   async function onSubmit(data: BeerFormValues) {
-    if (isSubmitting) {
+    if (isSubmitting || isProcessingImage) {
       return; // Prevent multiple submissions
     }
     
@@ -135,10 +141,7 @@ export function AddBeerDialog() {
         ...(Number.isFinite(parsedPrice) ? { price: parsedPrice } : {}),
       };
       
-      // Get the current image file from the form
-      const imageFile = form.getValues('image');
-      
-      await addBeer(beerPayload, imageFile);
+      await addBeer(beerPayload, selectedImage);
 
       toast({
         title: 'Beer Added!',
@@ -153,10 +156,10 @@ export function AddBeerDialog() {
         price: undefined,
         description: '',
         rating: 5,
-        image: undefined,
       };
       
       form.reset(defaultValues);
+      setSelectedImage(undefined);
       
       // Clear file input
       if (fileInputRef.current) {
@@ -181,7 +184,7 @@ export function AddBeerDialog() {
   }
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    if (isSubmitting) {
+    if (isSubmitting || isProcessingImage) {
       return;
     }
     await onSubmit(data);
@@ -189,7 +192,7 @@ export function AddBeerDialog() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) {
+    if (isSubmitting || isProcessingImage) {
       return;
     }
     
@@ -299,16 +302,23 @@ export function AddBeerDialog() {
                 className="flex-grow" 
                 onChange={handleFileChange}
                 ref={fileInputRef}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isProcessingImage}
               />
               <Button type="button" variant="outline" size="icon" className="h-10 w-10" disabled>
                 <Camera className="h-4 w-4" />
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground">
+              {isProcessingImage
+                ? 'Preparing image…'
+                : selectedImage
+                  ? `Ready: ${selectedImage.name}`
+                  : 'No image selected.'}
+            </p>
           </div>
 
-          <Button type="submit" size="lg" className="w-full font-mono uppercase tracking-wide" disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : 'Add Beer'}
+          <Button type="submit" size="lg" className="w-full font-mono uppercase tracking-wide" disabled={isSubmitting || isProcessingImage}>
+            {isProcessingImage ? 'Preparing Image...' : isSubmitting ? 'Adding...' : 'Add Beer'}
           </Button>
         </form>
       </DialogContent>
