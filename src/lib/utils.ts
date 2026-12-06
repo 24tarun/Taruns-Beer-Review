@@ -80,7 +80,37 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: numb
   });
 }
 
-// Preserve supported small photos and compress larger photos without resizing.
+async function encodeWithinBudget(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  maxSizeBytes: number,
+): Promise<Blob | null> {
+  let high = 0.95;
+  const fullQuality = await canvasToBlob(canvas, mimeType, high);
+  if (fullQuality.size <= maxSizeBytes) return fullQuality;
+
+  // Some browsers fall back to PNG, which ignores the quality setting.
+  if (fullQuality.type !== mimeType) return null;
+
+  let low = 0.01;
+  let bestBlob = await canvasToBlob(canvas, mimeType, low);
+  if (bestBlob.size > maxSizeBytes) return null;
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const quality = (low + high) / 2;
+    const blob = await canvasToBlob(canvas, mimeType, quality);
+    if (blob.size <= maxSizeBytes) {
+      bestBlob = blob;
+      low = quality;
+    } else {
+      high = quality;
+    }
+  }
+
+  return bestBlob;
+}
+
+// Keep the full frame. Reduce dimensions only when needed to encode the photo.
 export async function processImageForUpload(file: File, maxSizeMB: number = 4): Promise<File> {
   const isHeic = isHeicLike(file);
   if (!file.type.startsWith('image/') && !isHeic) {
@@ -113,32 +143,35 @@ export async function processImageForUpload(file: File, maxSizeMB: number = 4): 
 
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
-  // Quality-only compression: keep the original dimensions and full frame.
-  // Find the highest WebP quality that fits under the upload target.
-  canvas.width = width;
-  canvas.height = height;
-  ctx.clearRect(0, 0, width, height);
-  ctx.drawImage(image, 0, 0, width, height);
+  // Bound canvas memory before drawing unusually large camera originals.
+  const maxCanvasPixels = 16_000_000;
+  const maxCanvasSide = 8192;
+  let scale = Math.min(1, Math.sqrt(maxCanvasPixels / (width * height)), maxCanvasSide / Math.max(width, height));
+  let bestBlob: Blob | null = null;
 
-  let high = 0.95;
-  let bestBlob = await canvasToBlob(canvas, outputMime, high);
-  if (bestBlob.size > maxSizeBytes) {
-    let low = 0.01;
-    bestBlob = await canvasToBlob(canvas, outputMime, low);
-    if (bestBlob.size > maxSizeBytes) {
-      throw new Error(`This photo cannot fit within ${maxSizeMB} MB. Choose a smaller image.`);
-    }
+  try {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      canvas.width = Math.max(1, Math.floor(width * scale));
+      canvas.height = Math.max(1, Math.floor(height * scale));
 
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const quality = (low + high) / 2;
-      const blob = await canvasToBlob(canvas, outputMime, quality);
-      if (blob.size <= maxSizeBytes) {
-        bestBlob = blob;
-        low = quality;
-      } else {
-        high = quality;
+      try {
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        bestBlob = await encodeWithinBudget(canvas, outputMime, maxSizeBytes);
+        if (bestBlob) break;
+      } catch {
+        // Retry on a smaller canvas if the browser cannot draw or encode this size.
       }
+
+      if (canvas.width === 1 && canvas.height === 1) break;
+      scale *= 0.75;
     }
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+
+  if (!bestBlob) {
+    throw new Error('Could not prepare this photo for upload. Try a JPEG, PNG, or WebP image.');
   }
 
   const extension = bestBlob.type === outputMime ? 'webp' : 'png';
