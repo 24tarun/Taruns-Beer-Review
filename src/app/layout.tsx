@@ -3,8 +3,6 @@ import React from 'react';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/Header';
-import { cn } from '@/lib/utils';
-import { Plus_Jakarta_Sans } from 'next/font/google';
 import AdminMode from '@/components/AdminMode';
 import { BeerProvider } from '@/lib/BeerContext';
 import { Search } from '@/components/Search';
@@ -12,12 +10,6 @@ import { Sort } from '@/components/Sort';
 import { cookies } from 'next/headers';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, SessionData } from '@/lib/session';
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  weight: ['400', '500', '600', '700'],
-});
 
 export const metadata = {
   title: "Tarun's Beer Reviews",
@@ -34,11 +26,11 @@ export default async function RootLayout({
   const initialIsAdmin = !!session.isAdmin;
 
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en">
       <head>
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#01242e" />
       </head>
-      <body className={cn('min-h-screen bg-background font-sans antialiased', plusJakartaSans.variable)}>
+      <body className="min-h-screen">
         <BeerProvider initialIsAdmin={initialIsAdmin}>
           <div className="relative flex min-h-screen flex-col">
             <Header>

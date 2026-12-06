@@ -60,16 +60,18 @@ export default function Home() {
   }, [searchTerm, beers, sortBy]);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[600px]">
+    <section aria-label="Beer reviews" className="review-shell">
       {loading ? (
         <div className="py-16 text-center">
           <p className="text-base text-muted-foreground sm:text-lg">Loading beers...</p>
         </div>
       ) : filteredAndSortedBeers.length > 0 ? (
         <div>
-          {filteredAndSortedBeers.map((beer) => (
-            <BeerCard key={beer.id} beer={beer} />
-          ))}
+          <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 sm:gap-x-8">
+            {filteredAndSortedBeers.map((beer) => (
+              <BeerCard key={beer.id} beer={beer} />
+            ))}
+          </div>
           <div className="flex h-20 items-center justify-center">
             <p className="text-sm font-medium italic text-muted-foreground">End of Feed</p>
           </div>
@@ -79,6 +81,6 @@ export default function Home() {
           <p className="text-base text-muted-foreground sm:text-lg">No beers found. Try a different search.</p>
         </div>
       )}
-    </main>
+    </section>
   );
 }

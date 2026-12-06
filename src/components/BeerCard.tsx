@@ -20,22 +20,22 @@ export function BeerCard({ beer }: { beer: Beer }) {
   })();
 
   return (
-    <article className="relative border-b border-border p-4 transition-colors">
+    <article className="relative border-b border-border py-6 sm:py-8">
       <div className="flex flex-col gap-4">
         {isAdmin && (
-          <div className="absolute right-6 top-6 z-30 opacity-100">
+          <div className="absolute right-3 top-9 sm:top-11 z-30 opacity-100">
             <BeerActions beer={beer} />
           </div>
         )}
 
-        <div className="w-full overflow-hidden rounded-xl bg-secondary">
+        <div className="w-full overflow-hidden rounded-md border border-border bg-secondary">
           <div className="relative aspect-video w-full">
             <Image
               src={beer.imageUrl}
               alt={`Image of ${beer.name}`}
               fill
               className="object-contain"
-              sizes="(max-width: 768px) 100vw, 600px"
+              sizes="(min-width: 1024px) calc(50vw - 48px), (min-width: 640px) calc(50vw - 40px), calc(100vw - 32px)"
             />
           </div>
         </div>
@@ -43,13 +43,13 @@ export function BeerCard({ beer }: { beer: Beer }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="break-words text-xl font-bold text-foreground">{beer.name}</h2>
-              <p className="text-sm font-semibold text-primary">
+              <h2 className="break-words text-xl font-bold text-heading">{beer.name}</h2>
+              <time dateTime={beer.date} className="mt-1 block font-mono text-sm text-muted-foreground">
                 {formattedDate}
-              </p>
+              </time>
             </div>
-            <div className="rounded-full bg-primary/10 px-3 py-1">
-              <span className="text-sm font-bold text-primary">
+            <div className="shrink-0 rounded-sm bg-accent px-2.5 py-1">
+              <span className="font-mono text-sm font-bold text-accent-foreground">
                 {typeof beer.rating === 'number' && !isNaN(beer.rating) ? beer.rating.toFixed(1) : 'N/A'}/10
               </span>
             </div>

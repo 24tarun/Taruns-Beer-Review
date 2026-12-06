@@ -15,48 +15,28 @@ input[type="search"]::-webkit-search-results-decoration {
 
 @layer base {
   :root {
-    --background: 0 0% 0%;
-    --foreground: 210 20% 95%;
-    --card: 0 0% 0%;
-    --card-foreground: 210 20% 95%;
-    --popover: 0 0% 0%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 201 92% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 215 28% 13%;
-    --secondary-foreground: 210 20% 95%;
-    --muted: 215 28% 13%;
-    --muted-foreground: 215 16% 65%;
-    --accent: 215 28% 13%;
-    --accent-foreground: 210 20% 95%;
-    --destructive: 0 63% 43%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 217 20% 18%;
-    --input: 217 20% 16%;
-    --ring: 201 92% 53%;
+    color-scheme: dark;
+    --background: 193.33333333 95.74468085% 9.21568627%;
+    --foreground: 0.00000000 0.00000000% 86.66666667%;
+    --heading: 0.00000000 0.00000000% 93.33333333%;
+    --card: 194.04255319 74.60317460% 12.35294118%;
+    --card-foreground: 0.00000000 0.00000000% 86.66666667%;
+    --popover: 194.04255319 74.60317460% 12.35294118%;
+    --popover-foreground: 0.00000000 0.00000000% 86.66666667%;
+    --primary: 200.00000000 54.36241611% 70.78431373%;
+    --primary-foreground: 193.33333333 95.74468085% 9.21568627%;
+    --secondary: 193.84615385 68.42105263% 14.90196078%;
+    --secondary-foreground: 0.00000000 0.00000000% 86.66666667%;
+    --muted: 193.84615385 68.42105263% 14.90196078%;
+    --muted-foreground: 196.55172414 20.27972028% 71.96078431%;
+    --accent: 195.00000000 60.86956522% 18.03921569%;
+    --accent-foreground: 200.00000000 54.36241611% 70.78431373%;
+    --destructive: 0.00000000 54.50236967% 41.37254902%;
+    --destructive-foreground: 0.00000000 0.00000000% 100.00000000%;
+    --border: 194.00000000 46.87500000% 25.09803922%;
+    --input: 194.18181818 27.36318408% 39.41176471%;
+    --ring: 200.00000000 54.36241611% 70.78431373%;
     --radius: 0.375rem;
-  }
-
-  .dark {
-    --background: 0 0% 0%;
-    --foreground: 210 20% 95%;
-    --card: 0 0% 0%;
-    --card-foreground: 210 20% 95%;
-    --popover: 0 0% 0%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 201 92% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 215 28% 13%;
-    --secondary-foreground: 210 20% 95%;
-    --muted: 215 28% 13%;
-    --muted-foreground: 215 16% 65%;
-    --accent: 215 28% 13%;
-    --accent-foreground: 210 20% 95%;
-    --destructive: 0 63% 43%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 217 20% 18%;
-    --input: 217 20% 16%;
-    --ring: 201 92% 53%;
   }
 }
 
@@ -89,6 +69,12 @@ input[type="search"]::-webkit-search-results-decoration {
     caret-color: hsl(var(--primary));
     min-height: 80px;
     resize: vertical;
+  }
+}
+
+@layer components {
+  .review-shell {
+    @apply w-full px-4 sm:px-6 lg:px-8;
   }
 }
 
