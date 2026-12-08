@@ -7,8 +7,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // Allow a 4 MiB photo plus the multipart form and review fields.
-      bodySizeLimit: '5mb',
+      // Source images are compressed in the browser. Keep enough headroom for
+      // an extreme image whose quality-only compression remains above 4 MB.
+      bodySizeLimit: '50mb',
     },
   },
   serverExternalPackages: ['@google-cloud/storage'],
