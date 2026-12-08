@@ -80,59 +80,48 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: numb
   });
 }
 
-async function encodeWithinBudget(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  maxSizeBytes: number,
-): Promise<Blob | null> {
-  let high = 0.95;
-  const fullQuality = await canvasToBlob(canvas, mimeType, high);
-  if (fullQuality.size <= maxSizeBytes) return fullQuality;
-
-  // Some browsers fall back to PNG, which ignores the quality setting.
-  if (fullQuality.type !== mimeType) return null;
-
-  let low = 0.01;
-  let bestBlob = await canvasToBlob(canvas, mimeType, low);
-  if (bestBlob.size > maxSizeBytes) return null;
-
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const quality = (low + high) / 2;
-    const blob = await canvasToBlob(canvas, mimeType, quality);
-    if (blob.size <= maxSizeBytes) {
-      bestBlob = blob;
-      low = quality;
-    } else {
-      high = quality;
-    }
-  }
-
-  return bestBlob;
-}
-
-// Keep the full frame. Reduce dimensions only when needed to encode the photo.
+// Normalize uploaded images to webp and enforce max size.
 export async function processImageForUpload(file: File, maxSizeMB: number = 4): Promise<File> {
-  const isHeic = isHeicLike(file);
-  if (!file.type.startsWith('image/') && !isHeic) {
+  if (!file.type.startsWith('image/')) {
     throw new Error('Please upload a valid image file.');
   }
 
   const maxSizeBytes = maxSizeMB * 1024 * 1024;
+  // Keep a little below the server-side limit so multipart encoding overhead
+  // cannot turn an otherwise valid image into an oversized request.
+  const targetSizeBytes = Math.max(1, maxSizeBytes - 128 * 1024);
   const outputMime = 'image/webp';
+  const outputName = `${getBaseName(file.name)}.webp`;
 
-  let image: HTMLImageElement;
-  try {
-    image = await loadImageFile(file);
-  } catch {
-    const convertedFile = isHeic ? await convertHeicToJpeg(file) : null;
-    if (!convertedFile) {
-      throw new Error('Could not open this photo. Try a JPEG, PNG, or WebP image.');
-    }
-    image = await loadImageFile(convertedFile);
+  // Preserve files that already fit. HEIC/HEIF is the exception because it
+  // needs conversion for reliable display in browsers.
+  if (file.size <= maxSizeBytes && !isHeicLike(file)) {
+    return file;
   }
 
-  if (file.size <= maxSizeBytes && /^(image\/jpeg|image\/png|image\/webp|image\/gif|image\/avif)$/i.test(file.type) && !isHeic) {
-    return file;
+  let sourceFile = file;
+  let image: HTMLImageElement;
+  try {
+    image = await loadImageFile(sourceFile);
+  } catch {
+    // If this is HEIC/HEIF, try browser-side conversion to JPEG first.
+    if (isHeicLike(sourceFile)) {
+      const convertedFile = await convertHeicToJpeg(sourceFile);
+      if (convertedFile) {
+        sourceFile = convertedFile;
+        image = await loadImageFile(sourceFile);
+      } else if (sourceFile.size <= maxSizeBytes) {
+        // Last resort: keep original bytes if we could not convert.
+        return sourceFile;
+      } else {
+        throw new Error(`Could not convert this HEIC image below ${maxSizeMB}MB.`);
+      }
+    } else if (sourceFile.size <= maxSizeBytes) {
+      // Unknown format but size is acceptable: allow upload as-is.
+      return sourceFile;
+    } else {
+      throw new Error(`This format could not be converted below ${maxSizeMB}MB.`);
+    }
   }
 
   const canvas = document.createElement('canvas');
@@ -141,42 +130,36 @@ export async function processImageForUpload(file: File, maxSizeMB: number = 4): 
     throw new Error('Could not prepare image for upload.');
   }
 
-  const width = image.naturalWidth || image.width;
-  const height = image.naturalHeight || image.height;
-  // Bound canvas memory before drawing unusually large camera originals.
-  const maxCanvasPixels = 16_000_000;
-  const maxCanvasSide = 8192;
-  let scale = Math.min(1, Math.sqrt(maxCanvasPixels / (width * height)), maxCanvasSide / Math.max(width, height));
+  let width = image.naturalWidth || image.width;
+  let height = image.naturalHeight || image.height;
+  // Quality-only compression: keep the original dimensions and full frame.
+  // Find the highest WebP quality that fits under the upload target.
+  canvas.width = width;
+  canvas.height = height;
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(image, 0, 0, width, height);
+
+  let low = 0.01;
+  let high = 0.95;
   let bestBlob: Blob | null = null;
 
-  try {
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      canvas.width = Math.max(1, Math.floor(width * scale));
-      canvas.height = Math.max(1, Math.floor(height * scale));
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const quality = attempt === 0 ? high : (low + high) / 2;
+    const blob = await canvasToBlob(canvas, outputMime, quality);
 
-      try {
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        bestBlob = await encodeWithinBudget(canvas, outputMime, maxSizeBytes);
-        if (bestBlob) break;
-      } catch {
-        // Retry on a smaller canvas if the browser cannot draw or encode this size.
-      }
-
-      if (canvas.width === 1 && canvas.height === 1) break;
-      scale *= 0.75;
+    if (blob.size <= targetSizeBytes) {
+      bestBlob = blob;
+      low = quality;
+    } else {
+      high = quality;
     }
-  } finally {
-    canvas.width = 0;
-    canvas.height = 0;
   }
 
-  if (!bestBlob) {
-    throw new Error('Could not prepare this photo for upload. Try a JPEG, PNG, or WebP image.');
-  }
-
-  const extension = bestBlob.type === outputMime ? 'webp' : 'png';
-  return new File([bestBlob], `${getBaseName(file.name)}.${extension}`, {
-    type: bestBlob.type,
+  // If even minimum quality exceeds the target, still accept the compressed
+  // image without cropping or changing its dimensions.
+  const resultBlob = bestBlob ?? await canvasToBlob(canvas, outputMime, 0.01);
+  return new File([resultBlob], outputName, {
+    type: outputMime,
     lastModified: Date.now(),
   });
 }
