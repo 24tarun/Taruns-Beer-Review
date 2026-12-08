@@ -18,6 +18,7 @@ type BeerFormValues = {
   price?: number;
   description: string;
   rating: number;
+  image?: File;
 };
 
 export function AddBeerDialog() {
@@ -53,7 +54,6 @@ export function AddBeerDialog() {
 
   // Reset form when dialog opens/closes
   const handleOpenChange = (newOpen: boolean) => {
-    if (isProcessingImage || isSubmitting) return;
     if (newOpen) {
       // Reset form to default values
       const defaultValues = {
@@ -63,6 +63,7 @@ export function AddBeerDialog() {
         price: undefined,
         description: '',
         rating: 5,
+        image: undefined,
       };
       
       form.reset(defaultValues);
@@ -82,9 +83,11 @@ export function AddBeerDialog() {
     if (file) {
       setIsProcessingImage(true);
       setSelectedImage(undefined);
+      form.setValue('image', undefined);
       try {
         const processedFile = await processImageForUpload(file, 4);
         setSelectedImage(processedFile);
+        form.setValue('image', processedFile);
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : 'Could not process this image.';
@@ -93,6 +96,7 @@ export function AddBeerDialog() {
           title: "Image Processing Failed",
           description: errorMessage,
         });
+        form.setValue('image', undefined);
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
@@ -103,7 +107,7 @@ export function AddBeerDialog() {
   };
 
   async function onSubmit(data: BeerFormValues) {
-    if (isSubmitting || isProcessingImage) {
+    if (isSubmitting) {
       return; // Prevent multiple submissions
     }
     
@@ -141,7 +145,10 @@ export function AddBeerDialog() {
         ...(Number.isFinite(parsedPrice) ? { price: parsedPrice } : {}),
       };
       
-      await addBeer(beerPayload, selectedImage);
+      // Get the current image file from the form
+      const imageFile = selectedImage;
+      
+      await addBeer(beerPayload, imageFile);
 
       toast({
         title: 'Beer Added!',
@@ -156,6 +163,7 @@ export function AddBeerDialog() {
         price: undefined,
         description: '',
         rating: 5,
+        image: undefined,
       };
       
       form.reset(defaultValues);
@@ -184,7 +192,7 @@ export function AddBeerDialog() {
   }
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    if (isSubmitting || isProcessingImage) {
+    if (isSubmitting) {
       return;
     }
     await onSubmit(data);
@@ -192,7 +200,7 @@ export function AddBeerDialog() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting || isProcessingImage) {
+    if (isSubmitting) {
       return;
     }
     
