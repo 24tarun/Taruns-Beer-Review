@@ -21,6 +21,7 @@ const beerFormSchema = z.object({
   price: z.coerce.number().optional(),
   description: z.string().optional(),
   rating: z.coerce.number().optional(),
+  image: z.instanceof(File).optional(),
 });
 
 type BeerFormValues = z.infer<typeof beerFormSchema>;
@@ -54,9 +55,11 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
     if (file) {
       setIsProcessingImage(true);
       setSelectedImage(undefined);
+      form.setValue('image', undefined);
       try {
         const processedFile = await processImageForUpload(file, 4);
         setSelectedImage(processedFile);
+        form.setValue('image', processedFile);
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : 'Could not process this image.';
@@ -65,6 +68,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
           title: "Image Processing Failed",
           description: errorMessage,
         });
+        form.setValue('image', undefined);
         e.target.value = '';
       } finally {
         setIsProcessingImage(false);
@@ -81,7 +85,6 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   };
 
   async function onSubmit(data: BeerFormValues) {
-    if (isSubmitting || isProcessingImage) return;
     setIsSubmitting(true);
     try {
       // Provide default values for empty fields, keeping existing values if not changed
@@ -102,6 +105,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
         description: `${updatedBeer.name} has been successfully updated.`,
       });
       setSelectedImage(undefined);
+      form.setValue('image', undefined);
       setOpen(false);
     } catch (error) {
       console.error("Failed to update beer:", error);
@@ -117,14 +121,7 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (isProcessingImage || isSubmitting) return;
-        if (!nextOpen) setSelectedImage(undefined);
-        setOpen(nextOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" className="h-8 w-8">
           <Pencil />
@@ -202,7 +199,6 @@ export function EditBeerDialog({ beer }: EditBeerDialogProps) {
                 accept="image/*,.heic,.heif" 
                 className="flex-grow" 
                 onChange={handleFileChange}
-                disabled={isProcessingImage || isSubmitting}
               />
               <Button type="button" variant="outline" size="icon" className="h-10 w-10" disabled>
                 <Camera className="h-4 w-4" />
